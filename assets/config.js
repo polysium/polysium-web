@@ -6,7 +6,7 @@ window.APP_CONFIG = {
   links: {
     x: "#",          // https://x.com/<handle>
     telegram: "#",   // https://t.me/<group>
-    docs: "#",
+    docs: "/docs",
     github: "#",
     appStore: "",    // leave empty until the iOS app is live
     playStore: ""    // leave empty until the Android app is live

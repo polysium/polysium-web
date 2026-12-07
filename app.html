@@ -19,7 +19,7 @@ body{font-size:15px}
 .tabs a:hover{color:var(--ink)}
 .tabs a[aria-current=page]{color:var(--ink);background:var(--panel2)}
 .tabs .tag{font-size:10px;padding:0 6px}
-#connect{margin-left:auto}
+#connect{margin-left:16px}
 @media(max-width:760px){.nav .wrap{flex-wrap:wrap}.tabs{order:3;flex-basis:100%}}
 
 main{padding:20px max(3vw,12px) 48px;max-width:1440px;margin:0 auto}
@@ -69,6 +69,7 @@ label.f input{width:100%}
 .tpsl small{display:block;min-height:1.2em;margin-top:4px;font-size:11px;color:var(--muted)}
 .tpsl small.up{color:var(--up)}.tpsl small.down{color:var(--down)}
 #acct-tabs button span{color:var(--muted);font-weight:500}
+.docs-link{margin-left:auto;color:var(--muted);text-decoration:none;font-size:14px;font-weight:500}.docs-link:hover{color:var(--ink)}
 #s-custom{width:100%;font-size:13px}
 #s-msg.err{color:var(--down)}#s-msg.ok{color:var(--up)}
 #t-msg.err{color:var(--down)}#t-msg.ok{color:var(--up)}
@@ -130,6 +131,7 @@ dialog .btn{margin-top:8px}
     </div>
     <nav class="tabs" id="subtabs" aria-label="Sections">
     </nav>
+    <a class="docs-link" href="/docs">Docs</a>
     <button class="btn btn-primary" id="connect" type="button">Connect wallet</button>
   </div>
 </header>

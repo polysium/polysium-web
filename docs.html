@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs · Polysium</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="claude:search" content="Landing page for a trading app on Elysium, the Hyperliquid layer 2: live Elysium token prices, token terminal, swap across every Elysium DEX, wallet tracker, copy-trading and Hyperliquid perps. Animated hero with live stats and a product preview, feature grid, security steps, token utility and mobile app section. Similar to a DEX aggregator or crypto trading terminal homepage.">
+<meta name="description" content="How to use Polysium: Elysium swaps, Hyperliquid spot and perps, prediction markets, fees and security.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Geist",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:16px;padding:10px max(4vw,16px);background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .logo{color:var(--ink)}.top .tag-docs{color:var(--muted);font-size:15px;padding-left:12px;border-left:1px solid var(--line)}
+.top .btn{margin-left:auto}
+.layout{display:grid;grid-template-columns:220px minmax(0,720px);gap:56px;max-width:1080px;margin:0 auto;padding:40px max(4vw,16px) 120px}
+.toc{position:sticky;top:84px;align-self:start;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.toc a{color:var(--muted);text-decoration:none;padding:6px 12px;border-radius:8px}
+.toc a:hover{color:var(--ink)}.toc a.on{color:var(--ink);background:var(--panel2);font-weight:600}
+main section{scroll-margin-top:84px;padding-bottom:40px;margin-bottom:40px;border-bottom:1px solid var(--line)}
+main section:last-child{border-bottom:0}
+h1{font-size:clamp(32px,5vw,44px);letter-spacing:-.03em;line-height:1.1;margin:0 0 16px}
+h2{font-size:28px;letter-spacing:-.02em;margin:0 0 14px}
+h3{font-size:18px;margin:28px 0 8px;scroll-margin-top:84px}
+p,ul,ol{margin:0 0 14px;color:color-mix(in srgb,var(--ink) 86%,var(--muted))}
+ul,ol{padding-left:22px}li{margin:6px 0}
+.lead{font-size:19px;color:var(--ink)}
+main a{color:var(--accent)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}
+.cards a{display:flex;flex-direction:column;gap:4px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);text-decoration:none;color:var(--ink);transition:border-color .15s}
+.cards a:hover{border-color:var(--ink)}.cards span{font-size:14px;color:var(--muted)}
+.warn{padding:14px 16px;border-radius:12px;background:color-mix(in srgb,var(--down) 9%,var(--panel));border:1px solid color-mix(in srgb,var(--down) 25%,var(--line));color:var(--ink);font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0 16px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--muted);font-weight:500}
+.mono{font-family:"Geist Mono",ui-monospace,monospace;font-size:.9em}
+details{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 16px;margin-bottom:10px}
+summary{cursor:pointer;padding:14px 0;font-weight:600;list-style-position:inside}
+details p{margin:0 0 14px}
+main{min-width:0}
+@media(max-width:860px){table{display:block;overflow-x:auto;white-space:nowrap}.toc a{flex-shrink:0}.layout{grid-template-columns:minmax(0,1fr);gap:16px;padding-top:12px}.toc{top:61px;z-index:5;flex-direction:row;overflow-x:auto;background:var(--bg);margin:0 calc(-1*max(4vw,16px));padding:8px max(4vw,16px);border-bottom:1px solid var(--line);scrollbar-width:none}.toc a{white-space:nowrap}.cards{grid-template-columns:1fr}main section,h3{scroll-margin-top:120px}.top .tag-docs{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/" aria-label="Polysium home"><svg viewBox="6 5 448 488" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M 241 61.7 L 241 114.7 238.1 118.7 C 231.1 128.3, 224.5 132.5, 175 158.3 C 44.7 226.1, 39 229.3, 30.4 237.3 C 22.1 245, 14.2 256.2, 11.1 264.5 C 8.3 271.9, 7.9 338.2, 10.5 348.5 C 14.2 362.7, 23.1 372.8, 41 383.1 C 47.3 386.7, 58.8 393.4, 66.5 397.9 C 74.2 402.5, 92.2 413.1, 106.5 421.5 C 120.8 429.9, 146.4 445, 163.5 455 C 204.8 479.5, 221.3 489, 222.3 489 C 222.7 489, 223 466.3, 223 438.5 L 223 388.1 230.1 383 C 234.1 380.3, 243.6 374.6, 251.4 370.4 C 259.2 366.1, 271.8 359.2, 279.5 355 C 287.2 350.7, 305.2 340.8, 319.5 333 C 333.8 325.1, 351.4 315.5, 358.5 311.5 C 365.6 307.6, 381.6 298.8, 394 292 C 437.9 267.9, 442.6 264.5, 448.2 253.3 L 450.5 248.5 450.5 199.5 C 450.5 143.4, 451 147.1, 440.8 132.3 C 432.8 120.7, 428.1 117.3, 390.5 95.3 C 383.9 91.4, 363.9 79.7, 346 69.3 C 266.5 22.8, 244.9 10.3, 242.8 9.5 C 241.1 8.8, 241 11.7, 241 61.7 M 239.6 132.2 C 238.7 148.1, 235.3 180, 233.5 189.6 C 228.5 216.2, 217 231.5, 192.4 243.8 C 171.7 254.2, 126 264.9, 88.8 268.2 C 80.6 268.9, 74 269.7, 74 270 C 74 270.3, 77.7 271.3, 82.3 272.3 C 93.6 274.9, 114.1 281.8, 128.5 287.9 C 182.5 311.1, 214.4 340.9, 220.7 374.1 C 223 386.2, 223.1 386.3, 224.6 377.7 C 226.9 364.6, 233.9 334, 236.6 325 C 244.6 298.8, 258.4 283.4, 285.1 270.6 C 312.7 257.4, 336.7 251.5, 389.5 245.2 L 395.5 244.5 384.6 242.2 C 340.9 232.9, 298.1 212.3, 273.3 188.6 C 255.4 171.6, 246.2 154.3, 242.4 131 C 241.6 125.8, 240.7 121.4, 240.6 121.3 C 240.4 121.1, 240 126, 239.6 132.2"/></svg><span>Polysium</span></a>
+  <span class="tag-docs">Docs</span>
+  <a class="btn btn-primary" href="/app">Launch App</a>
+</header>
+<div class="layout">
+  <nav class="toc" aria-label="On this page"><a href="#overview">Overview</a><a href="#start">Getting started</a><a href="#spot">Spot</a><a href="#perps">Perps</a><a href="#predict">Predict</a><a href="#tracker">Wallet tracker</a><a href="#fees">Fees</a><a href="#security">Security</a><a href="#token">Token</a><a href="#soon">Coming soon</a><a href="#faq">FAQ</a></nav>
+  <main>
+<section id="overview">
+  <h1>Polysium docs</h1>
+  <p class="lead">Polysium is a trading terminal for Elysium and Hyperliquid. You can trade spot tokens, perps and follow prediction markets from one screen, with your own wallet.</p>
+  <p>You stay in control of your funds the whole time. Polysium never holds your money and never asks for your seed phrase.</p>
+  <div class="cards">
+    <a href="#spot"><b>Spot</b><span>Elysium tokens, best-price swaps and Hyperliquid spot.</span></a>
+    <a href="#perps"><b>Perps</b><span>Long or short every Hyperliquid market.</span></a>
+    <a href="#predict"><b>Predict</b><span>Live odds from Polymarket.</span></a>
+  </div>
+</section>
+
+<section id="start">
+  <h2>Getting started</h2>
+  <h3>1. Connect a wallet</h3>
+  <p>Open <a href="/app">the app</a> and press <b>Connect wallet</b>. Any browser wallet for EVM chains works, such as Rabby or MetaMask. On a phone, open Polysium inside your wallet app's browser.</p>
+  <h3>2. Fund the right place</h3>
+  <ul>
+    <li><b>For Elysium swaps:</b> hold tokens on the Elysium network, plus a little HYPE for gas. Polysium adds the Elysium network to your wallet the first time you swap.</li>
+    <li><b>For perps and Hyperliquid spot:</b> deposit USDC to your Hyperliquid account at <a href="https://app.hyperliquid.xyz" target="_blank" rel="noopener">app.hyperliquid.xyz</a>. Polysium trades from that same account.</li>
+  </ul>
+  <h3>3. Enable trading (perps and Hyperliquid spot only)</h3>
+  <p>Press <b>Enable trading</b> once and sign in your wallet. After that, orders go through instantly without a wallet pop-up. See <a href="#security">Security</a> for what this signature allows.</p>
+</section>
+
+<section id="spot">
+  <h2>Spot</h2>
+  <h3 id="elysium">Elysium tokens</h3>
+  <p>The <b>Elysium</b> tab lists live pairs from every DEX on Elysium, including Montra, Uniswap, Aerodrome and Ramses.</p>
+  <ul>
+    <li><b>Top volume</b> shows the most traded pairs of the last 24 hours. <b>New pairs</b> shows pools as they are created.</li>
+    <li>Tick <b>Montra only</b> to see tokens launched on Montra.</li>
+    <li>Open any pair for its chart, liquidity, market cap, buys and sells, and token address.</li>
+  </ul>
+  <h3 id="swap">Swap</h3>
+  <p>Swap checks every Elysium DEX and picks the route that gives you the most tokens. Large orders can be split across several pools.</p>
+  <ol>
+    <li>Choose what you pay and what you get. To trade a token that isn't listed, paste its contract address into the box under the tokens.</li>
+    <li>Check the rate, the route and the <b>minimum received</b>.</li>
+    <li>Press <b>Swap</b>. The first time you sell a token, your wallet asks you to approve it. Polysium only asks for the exact amount you are swapping, never unlimited.</li>
+  </ol>
+  <p><b>Slippage</b> (0.5%, 1% or 3%) is how far the price may move before the swap cancels itself. Use a higher value for new or thin tokens.</p>
+  <h3 id="hl-spot">Hyperliquid spot</h3>
+  <p>The <b>Hyperliquid</b> tab trades HYPE and every USDC pair on Hyperliquid's spot order book, with market or limit orders.</p>
+  <ul>
+    <li>Spot uses the USDC in your Hyperliquid <b>spot</b> balance. If your USDC is in perps, press <b>Move USDC from perps</b> and sign once.</li>
+    <li>The <b>Balances</b> tab shows everything you hold on Hyperliquid spot.</li>
+  </ul>
+</section>
+
+<section id="perps">
+  <h2>Perps</h2>
+  <p>Perps orders go straight to Hyperliquid's order book. Positions, margin and PnL live in your Hyperliquid account, so you can see and manage them on Hyperliquid too.</p>
+  <h3>Placing an order</h3>
+  <ul>
+    <li><b>Market</b> fills right away at the best available price, with a 3% price limit so you never fill far from the mark.</li>
+    <li><b>Limit</b> waits at your price until it fills or you cancel it.</li>
+    <li><b>Margin</b> is the USDC you put in. <b>Position size</b> is margin times leverage.</li>
+    <li>Leverage uses cross margin and goes up to the maximum Hyperliquid allows for that market.</li>
+    <li>The minimum order on Hyperliquid is $10 of position size.</li>
+  </ul>
+  <h3>Take profit and stop loss</h3>
+  <p>Tick <b>Take profit / Stop loss</b> and enter trigger prices. Under each box you'll see the result at that price. Both orders are attached to your entry and start working as soon as it fills. They close at market when triggered.</p>
+  <h3>Managing positions</h3>
+  <ul>
+    <li><b>Positions</b> shows size, entry, liquidation price, leverage and unrealised PnL. <b>Close</b> exits the whole position at market.</li>
+    <li><b>Open orders</b> lists your limit orders, take profits and stop losses. Cancel one at a time or all at once.</li>
+  </ul>
+  <div class="warn"><b>Leverage cuts both ways.</b> If the price moves against you past your liquidation price, Hyperliquid closes the position and you lose the margin. Only trade what you can afford to lose.</div>
+</section>
+
+<section id="predict">
+  <h2>Predict</h2>
+  <p>Predict shows live prediction markets from Polymarket: crypto, politics, sports and economy. Each card shows the current odds, volume and when the market closes.</p>
+  <p>Press <b>Open</b> to trade that market on Polymarket. Trading prediction markets inside Polysium is coming soon.</p>
+</section>
+
+<section id="tracker">
+  <h2>Wallet tracker</h2>
+  <p>Paste any address under <b>Perps → Wallets</b> to see its Hyperliquid account value, open positions and latest fills. Addresses you track are saved in your browser so you can check them again later.</p>
+</section>
+
+<section id="fees">
+  <h2>Fees</h2>
+  <table>
+    <thead><tr><th>Product</th><th>Polysium fee</th><th>Also paid</th></tr></thead>
+    <tbody>
+      <tr><td>Perps</td><td>0.02% of position size</td><td>Hyperliquid trading fees</td></tr>
+      <tr><td>Hyperliquid spot</td><td>0.02% of order value</td><td>Hyperliquid trading fees</td></tr>
+      <tr><td>Elysium swap</td><td>0.02% of the amount received</td><td>Pool fees and Elysium gas</td></tr>
+      <tr><td>Predict, wallet tracker, charts</td><td>Free</td><td>–</td></tr>
+    </tbody>
+  </table>
+  <p>Fees are shown in the order panel before you confirm. On perps and Hyperliquid spot, your Enable trading signature sets the maximum fee Polysium may charge. It can't be raised without a new signature from you.</p>
+</section>
+
+<section id="security">
+  <h2>Security</h2>
+  <ul>
+    <li><b>Your keys, your funds.</b> Polysium has no custody. Funds stay in your wallet or your Hyperliquid account.</li>
+    <li><b>The trading key can't withdraw.</b> Enable trading creates a key in your browser that Hyperliquid only lets place and cancel orders. Withdrawals and transfers always need your own wallet.</li>
+    <li><b>Revoke any time.</b> On Hyperliquid, open <b>More → API</b> and remove the Polysium key. Clearing this site's data in your browser also deletes it.</li>
+    <li><b>Exact approvals.</b> Swaps approve only the amount you are swapping. The approval goes to the KyberSwap router on Elysium, <span class="mono">0x6131…37b5</span>.</li>
+    <li><b>No seed phrases.</b> Polysium will never ask for your seed phrase or private key. Anyone who does is not us.</li>
+  </ul>
+</section>
+
+<section id="token">
+  <h2>Token</h2>
+  <p>The Polysium token launches on Montra. Its details and the official contract address will be published on this page before launch.</p>
+  <p class="warn">Until then, any token claiming to be Polysium is not ours.</p>
+</section>
+
+<section id="soon">
+  <h2>Coming soon</h2>
+  <ul>
+    <li><b>Copy-trade.</b> Follow a wallet with your own limits per trade and per day.</li>
+    <li><b>Vaults.</b> Deposit into managed strategies.</li>
+    <li><b>Predict trading.</b> Trade Polymarket odds without leaving Polysium.</li>
+    <li><b>Mobile apps</b> for iOS and Android.</li>
+    <li><b>HyperCore on Elysium.</b> Perps from Elysium as soon as the connection opens.</li>
+  </ul>
+</section>
+
+<section id="faq">
+  <h2>FAQ</h2>
+  <details><summary>Do I need a Hyperliquid account?</summary><p>For perps and Hyperliquid spot, yes. Deposit USDC at app.hyperliquid.xyz with the same wallet you connect here. Elysium swaps don't need one.</p></details>
+  <details><summary>Why does my order say "Deposit USDC first"?</summary><p>Hyperliquid doesn't know your wallet yet. Make a first deposit on Hyperliquid, then press Enable trading again.</p></details>
+  <details><summary>I switched browsers and have to enable trading again. Is that normal?</summary><p>Yes. The trading key lives in one browser only. Each new browser or device gets its own key.</p></details>
+  <details><summary>My swap failed. Did I lose money?</summary><p>No. If the price moves past your slippage, the swap cancels and your tokens stay in your wallet. You only pay the gas for the attempt.</p></details>
+  <details><summary>Can I use Polysium on my phone?</summary><p>Yes. Open polysium.netlify.app in your wallet app's built-in browser. Native iOS and Android apps are coming.</p></details>
+</section>
+
+  </main>
+</div>
+<script>
+(() => {
+  const links = [...document.querySelectorAll(".toc a")];
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id));
+    const on = document.querySelector(".toc a.on");
+    if (on && window.innerWidth <= 860) on.scrollIntoView({ block: "nearest", inline: "center" });
+  }), { rootMargin: "-20% 0px -70% 0px" });
+  document.querySelectorAll("main section").forEach(s => io.observe(s));
+})();
+</script>
+</body>
+</html>
