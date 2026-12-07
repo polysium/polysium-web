@@ -147,7 +147,18 @@
       return;
     }
     const q = $("mk-search").value.trim().toUpperCase();
-    const rows = state.el.rows.filter(r => (!state.el.montra || r.dexId === "montra") && (!q || r.name.toUpperCase().includes(q)));
+    const ca = /^0X[0-9A-F]{40}$/.test(q) ? q.toLowerCase() : "";
+    // A pasted contract address matches the token or the pool; if it's not in the list, look it up.
+    if (ca && !state.el.rows.some(r => (r.token || "").toLowerCase() === ca || (r.pool || "").toLowerCase() === ca) && state.el.lookup !== ca) {
+      state.el.lookup = ca;
+      HL.tokenPools(ca).then(found => {
+        found.forEach(f => { if (!state.el.rows.some(r => r.pool === f.pool)) state.el.rows.push(f); });
+        if (!found.length) state.el.missing = ca;
+        renderEly();
+      }).catch(() => {});
+    }
+    const rows = state.el.rows.filter(r => (!state.el.montra || r.dexId === "montra") && (ca ? (r.token || "").toLowerCase() === ca || (r.pool || "").toLowerCase() === ca
+      : !q || r.name.toUpperCase().includes(q) || (r.tname || "").toUpperCase().includes(q)));
     body.innerHTML = rows.length ? rows.map(r => `
       <tr data-pool="${esc(r.pool)}" style="cursor:pointer">
         <td><b>${esc(r.name)}</b></td>
@@ -159,7 +170,7 @@
         <td class="r num">${r.fdv ? usd(r.fdv) : "–"}</td>
         <td class="r num"><span class="up">${esc(r.buys)}</span> / <span class="down">${esc(r.sells)}</span></td>
         <td class="r num muted">${age(r.created)}</td>
-      </tr>`).join("") : `<tr><td colspan="9" class="muted">${state.el.rows.length ? "No pair matches this filter." : "Loading Elysium pools…"}</td></tr>`;
+      </tr>`).join("") : `<tr><td colspan="9" class="muted">${ca ? (state.el.missing === ca ? "No Elysium pool found for this address." : "Looking up this address…") : state.el.rows.length ? "No pair matches this filter." : "Loading Elysium pools…"}</td></tr>`;
   }
   async function loadEly() {
     try {
@@ -687,17 +698,30 @@
 
   // ---------- swap (Elysium, best route via KyberSwap) ----------
   const NAT = SWAP.NATIVE.toLowerCase();
-  const sw = { tokens: new Map(), q: null, qid: 0, slip: 50, busy: null, err: "", bal: {}, loading: false };
-  const DEF = [
-    { address: NAT, symbol: "HYPE", dec: 18, liq: 3e12 },
-    { address: "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65", symbol: "USDC", dec: 6, liq: 2e12 },
-    { address: "0xba876237b0f021a6c6d852d6c26e107997cc5e81", symbol: "WHYPE", dec: 18, liq: 1e12 }
-  ];
+  const S = () => SWAP.net(sw.net);
+  const sw = { net: "elysium", tokens: new Map(), q: null, qid: 0, slip: 50, busy: null, err: "", bal: {}, loading: false, pools: {} };
+  // Tokens shown first on each network. More come from the network's top pools.
+  const DEFS = {
+    elysium: [
+      { address: NAT, symbol: "HYPE", name: "Hyperliquid", dec: 18, liq: 3e12 },
+      { address: "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65", symbol: "USDC", name: "USD Coin", dec: 6, liq: 2e12 },
+      { address: "0xba876237b0f021a6c6d852d6c26e107997cc5e81", symbol: "WHYPE", name: "Wrapped HYPE", dec: 18, liq: 1e12 }
+    ],
+    hyperevm: [
+      { address: NAT, symbol: "HYPE", name: "Hyperliquid", dec: 18, liq: 3e12 },
+      { address: "0xb88339cb7199b77e23db6e890353e22632ba630f", symbol: "USDC", name: "USD Coin", dec: 6, liq: 2e12 },
+      { address: "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb", symbol: "USDT0", name: "USD₮0", dec: 6, liq: 1.5e12 },
+      { address: "0x5555555555555555555555555555555555555555", symbol: "WHYPE", name: "Wrapped HYPE", dec: 18, liq: 1e12 },
+      { address: "0x9fdbda0a5e284c32744d2f17ee5c74b284993463", symbol: "UBTC", name: "Unit Bitcoin", dec: 8, liq: 9e11 },
+      { address: "0xbe6727b535545c67d5caa73dea54865b92cf7907", symbol: "UETH", name: "Unit Ethereum", dec: 18, liq: 8e11 }
+    ]
+  };
+  const DEF = new Proxy([], { get: (_, k) => DEFS[sw.net][k], has: (_, k) => k in DEFS[sw.net] });
   const tokAddr = a => /^0x0{40}$/i.test(a) ? NAT : a.toLowerCase();
   function addTok(t) {
     const a = tokAddr(t.address), cur = sw.tokens.get(a);
     if (!cur) sw.tokens.set(a, { ...t, address: a });
-    else { if (t.liq > (cur.liq || 0)) cur.liq = t.liq; if (cur.dec == null && t.dec != null) cur.dec = t.dec; }
+    else { if (t.liq > (cur.liq || 0)) cur.liq = t.liq; if (cur.dec == null && t.dec != null) cur.dec = t.dec; if (!cur.name && t.name) cur.name = t.name; }
     return sw.tokens.get(a);
   }
   function renderSwapOptions() {
@@ -708,18 +732,52 @@
     $("s-from").innerHTML = opts; $("s-to").innerHTML = opts;
     $("s-from").value = sw.tokens.has(keep[0]) ? keep[0] : DEF[1].address;
     $("s-to").value = sw.tokens.has(keep[1]) ? keep[1] : NAT;
+    tokLabels();
+  }
+  function tokLabels() {
+    const f = sw.tokens.get($("s-from").value), t = sw.tokens.get($("s-to").value);
+    $("s-from-b").textContent = f ? f.symbol : "Select";
+    $("s-to-b").textContent = t ? t.symbol : "Select";
+  }
+  function addPoolTokens(rows) {
+    rows.forEach(r => {
+      if (r.token && r.symbol) addTok({ address: r.token, symbol: r.symbol, name: r.tname, dec: r.dec, liq: r.liq });
+      if (r.quote && r.qsymbol) addTok({ address: r.quote, symbol: r.qsymbol, dec: r.qdec, liq: r.liq });
+    });
   }
   function buildSwapTokens() {
+    if (sw.net !== "elysium") return;
     DEF.forEach(addTok);
-    state.el.rows.forEach(r => { if (r.token && r.symbol) addTok({ address: r.token, symbol: r.symbol, dec: r.dec, liq: r.liq }); });
+    addPoolTokens(state.el.rows);
     renderSwapOptions();
     if (!sw.q) quoteSoon();
   }
+  async function loadNetTokens() {
+    const net = sw.net;
+    try {
+      const rows = sw.pools[net] || (sw.pools[net] = await HL.elyPools("top", net));
+      if (net !== sw.net) return;
+      addPoolTokens(rows); renderSwapOptions();
+    } catch (e) {}
+  }
+  function setNet(net) {
+    if (net === sw.net || sw.busy) return;
+    sw.net = net; sw.tokens = new Map(); sw.bal = {}; sw.q = null; sw.err = "";
+    document.querySelectorAll("[data-snet]").forEach(b => b.setAttribute("aria-pressed", b.dataset.snet === net));
+    $("s-foot").textContent = `Best route across every ${S().name} DEX. Swaps go straight from your wallet.`;
+    $("s-from").innerHTML = $("s-to").innerHTML = "";
+    DEF.forEach(addTok);
+    if (net === "elysium") addPoolTokens(state.el.rows);
+    renderSwapOptions(); smsg("");
+    loadNetTokens(); quoteSoon(); swapBalances();
+  }
+  document.querySelectorAll("[data-snet]").forEach(b => b.addEventListener("click", () => setNet(b.dataset.snet)));
   async function needDec(t) {
-    if (t.dec == null) { const i = await SWAP.tokenInfo(t.address); t.dec = i.dec; if (t.symbol === "TOKEN") t.symbol = i.symbol; }
+    if (t.dec == null) { const i = await S().tokenInfo(t.address); t.dec = i.dec; if (t.symbol === "TOKEN") t.symbol = i.symbol; }
     return t;
   }
   async function swapTo(addr, symbol, dec) {
+    setNet("elysium");
     const t = addTok({ address: addr, symbol: symbol || "TOKEN", dec: dec == null ? null : dec, liq: 0 });
     renderSwapOptions();
     $("s-to").value = t.address;
@@ -741,8 +799,8 @@
     if (fi.address === to.address) { sw.loading = false; sw.err = "Pick two different tokens."; renderSwap(); return; }
     try {
       await Promise.all([needDec(fi), needDec(to)]);
-      const wei = SWAP.toWei(amt, fi.dec);
-      const d = await SWAP.quote(fi.address === NAT ? SWAP.NATIVE : fi.address, to.address === NAT ? SWAP.NATIVE : to.address, wei);
+      const wei = S().toWei(amt, fi.dec);
+      const d = await S().quote(fi.address === NAT ? S().NATIVE : fi.address, to.address === NAT ? S().NATIVE : to.address, wei);
       if (id !== sw.qid) return;
       sw.q = { d, fi, to, wei, at: Date.now() };
     } catch (e) { if (id !== sw.qid) return; sw.err = e.message || "Couldn't get a quote."; }
@@ -752,20 +810,20 @@
   function renderSwap() {
     const fi = sw.tokens.get($("s-from").value), to = sw.tokens.get($("s-to").value);
     const q = sw.q, rs = q && q.d.routeSummary;
-    const outV = rs ? SWAP.fromWei(rs.amountOut, q.to.dec) : 0;
-    const inV = q ? SWAP.fromWei(q.wei, q.fi.dec) : 0;
+    const outV = rs ? S().fromWei(rs.amountOut, q.to.dec) : 0;
+    const inV = q ? S().fromWei(q.wei, q.fi.dec) : 0;
     $("s-out").value = rs ? fmtAmt(outV) : "";
     $("s-rate").textContent = rs && inV ? `1 ${q.fi.symbol} = ${fmtAmt(outV / inV)} ${q.to.symbol}` : "–";
     $("s-route").textContent = rs ? [...new Set(rs.route.flat().map(h => dexName(h.exchange)))].join(" + ") : "–";
     $("s-min").textContent = rs ? `${fmtAmt(outV * (1 - sw.slip / 10000))} ${q.to.symbol}` : "–";
     $("s-gas").textContent = rs && rs.gasUsd ? "$" + (+rs.gasUsd < 0.01 ? "<0.01" : (+rs.gasUsd).toFixed(2)) : "–";
-    $("s-fee-row").style.display = SWAP.feeBps ? "" : "none";
-    $("s-fee").textContent = (SWAP.feeBps / 100) + "%";
+    $("s-fee-row").style.display = S().feeBps ? "" : "none";
+    $("s-fee").textContent = (S().feeBps / 100) + "%";
     // balances
     const bi = fi && sw.bal[fi.address], bo = to && sw.bal[to.address];
     $("s-bal-in").hidden = !(state.addr && fi && bi != null && fi.dec != null);
-    if (!$("s-bal-in").hidden) $("s-bal-in").textContent = "Balance " + fmtAmt(SWAP.fromWei(bi, fi.dec)) + " · Max";
-    $("s-bal-out").textContent = state.addr && to && bo != null && to.dec != null ? "Balance " + fmtAmt(SWAP.fromWei(bo, to.dec)) : "";
+    if (!$("s-bal-in").hidden) $("s-bal-in").textContent = "Balance " + fmtAmt(S().fromWei(bi, fi.dec)) + " · Max";
+    $("s-bal-out").textContent = state.addr && to && bo != null && to.dec != null ? "Balance " + fmtAmt(S().fromWei(bo, to.dec)) : "";
     // button
     const go = $("s-go");
     let label = "Swap", dis = false;
@@ -784,7 +842,7 @@
     if (!state.addr) { sw.bal = {}; return renderSwap(); }
     const ids = [$("s-from").value, $("s-to").value].filter(Boolean);
     await Promise.all(ids.map(async a => {
-      try { sw.bal[a] = await SWAP.balance(state.addr, a === NAT ? SWAP.NATIVE : a); } catch (e) {}
+      try { sw.bal[a] = await S().balance(state.addr, a === NAT ? S().NATIVE : a); } catch (e) {}
     }));
     renderSwap();
   }
@@ -796,24 +854,24 @@
     if (!eth) return say("No wallet found", "Install Rabby or MetaMask in this browser, then try again.");
     const fi = q.fi, to = q.to, owner = state.addr;
     try {
-      sw.busy = "Switch to Elysium in your wallet…"; renderSwap(); smsg("");
-      await SWAP.ensureChain(eth);
+      sw.busy = `Switch to ${S().name} in your wallet…`; renderSwap(); smsg("");
+      await S().ensureChain(eth);
       sw.busy = "Preparing…"; renderSwap();
-      const tx = await SWAP.build(q.d.routeSummary, owner, sw.slip);
+      const tx = await S().build(q.d.routeSummary, owner, sw.slip);
       if (fi.address !== NAT) {
-        const have = await SWAP.allowance(owner, fi.address, tx.routerAddress);
+        const have = await S().allowance(owner, fi.address, tx.routerAddress);
         if (have < q.wei) {
           sw.busy = `Approve ${fi.symbol} in your wallet…`; renderSwap();
           smsg(`One-time approval so the swap can use your ${esc(fi.symbol)}. Only this amount is approved.`);
-          await SWAP.approve(eth, owner, fi.address, tx.routerAddress, q.wei);
+          await S().approve(eth, owner, fi.address, tx.routerAddress, q.wei);
         }
       }
       sw.busy = "Confirm the swap in your wallet…"; renderSwap();
-      const hash = await SWAP.send(eth, { from: owner, to: tx.routerAddress, data: tx.data, value: "0x" + BigInt(tx.transactionValue || 0).toString(16) });
+      const hash = await S().send(eth, { from: owner, to: tx.routerAddress, data: tx.data, value: "0x" + BigInt(tx.transactionValue || 0).toString(16) });
       sw.busy = "Swapping…"; renderSwap();
-      smsg(`Sent. <a href="${SWAP.txUrl(hash)}" target="_blank" rel="noopener">View transaction ↗</a>`);
-      await SWAP.wait(hash);
-      smsg(`Swapped ${esc(fmtAmt(SWAP.fromWei(q.wei, fi.dec)))} ${esc(fi.symbol)} for about ${esc(fmtAmt(SWAP.fromWei(tx.amountOut, to.dec)))} ${esc(to.symbol)}. <a href="${SWAP.txUrl(hash)}" target="_blank" rel="noopener">View ↗</a>`, "ok");
+      smsg(`Sent. <a href="${S().txUrl(hash)}" target="_blank" rel="noopener">View transaction ↗</a>`);
+      await S().wait(hash);
+      smsg(`Swapped ${esc(fmtAmt(S().fromWei(q.wei, fi.dec)))} ${esc(fi.symbol)} for about ${esc(fmtAmt(S().fromWei(tx.amountOut, to.dec)))} ${esc(to.symbol)}. <a href="${S().txUrl(hash)}" target="_blank" rel="noopener">View ↗</a>`, "ok");
       $("s-in").value = ""; sw.q = null;
     } catch (e) {
       const t = (e && e.message) || "";
@@ -830,14 +888,14 @@
   });
   $("s-flip").addEventListener("click", () => {
     const f = $("s-from").value; $("s-from").value = $("s-to").value; $("s-to").value = f;
-    sw.q = null; quoteSoon(); swapBalances();
+    tokLabels(); sw.q = null; quoteSoon(); swapBalances();
   });
   $("s-in").addEventListener("input", quoteSoon);
   ["s-from", "s-to"].forEach(id => $(id).addEventListener("change", () => { sw.q = null; quoteSoon(); swapBalances(); }));
   $("s-bal-in").addEventListener("click", () => {
     const fi = sw.tokens.get($("s-from").value), b = sw.bal[fi && fi.address];
     if (b == null) return;
-    let v = SWAP.fromWei(b, fi.dec);
+    let v = S().fromWei(b, fi.dec);
     if (fi.address === NAT) v = Math.max(0, v - 0.01); // leave HYPE for gas
     $("s-in").value = v > 0 ? +v.toPrecision(10) : ""; quoteSoon();
   });
@@ -846,16 +904,63 @@
     document.querySelectorAll("[data-slip]").forEach(x => x.setAttribute("aria-pressed", x === b));
     renderSwap();
   }));
-  $("s-custom").addEventListener("input", async () => {
-    const a = $("s-custom").value.trim();
-    if (!SWAP.isAddr(a)) return;
-    try {
-      const i = await SWAP.tokenInfo(a);
-      await swapTo(i.address, i.symbol, i.dec);
-      $("s-custom").value = "";
-      const known = state.el.rows.some(r => r.token && r.token.toLowerCase() === i.address);
-      smsg(known ? `Added ${esc(i.symbol)}.` : `Added ${esc(i.symbol)}. Anyone can create a token, so double-check this address with the project before you buy. Taxed tokens may need 3% slippage.`, known ? "ok" : "");
-    } catch (e) { smsg(esc(e.message), "err"); }
+  // ---------- token picker: search by name or symbol, or paste a contract address ----------
+  const tp = { side: "s-from", look: "", found: null };
+  function tpOpen(side) {
+    tp.side = side; tp.found = null; tp.look = "";
+    $("tp-q").value = ""; $("tp-note").textContent = "";
+    $("tp-title").textContent = side === "s-from" ? "You pay" : "You get";
+    $("tp-pop").innerHTML = DEFS[sw.net].slice(0, 5).map(t => `<button type="button" data-tp="${esc(t.address)}">${esc(t.symbol)}</button>`).join("");
+    const d = $("tp"); if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+    tpRender(); setTimeout(() => $("tp-q").focus(), 30);
+    if (!sw.pools[sw.net] && sw.net !== "elysium") loadNetTokens().then(tpRender);
+  }
+  function tpClose() { const d = $("tp"); if (d.close) d.close(); else d.removeAttribute("open"); }
+  function tpRender() {
+    const q = $("tp-q").value.trim().toLowerCase(), isCa = S().isAddr(q);
+    let list = [...sw.tokens.values()];
+    if (isCa) list = list.filter(t => t.address === q);
+    else if (q) list = list.filter(t => t.symbol.toLowerCase().includes(q) || (t.name || "").toLowerCase().includes(q));
+    list.sort((x, y) => {
+      if (q && !isCa) { const ex = (x.symbol.toLowerCase() === q) - (y.symbol.toLowerCase() === q); if (ex) return -ex; }
+      return (y.liq || 0) - (x.liq || 0);
+    });
+    list = list.slice(0, 80);
+    $("tp-note").textContent = "";
+    if (isCa && !list.length) {
+      if (tp.found && tp.found.address === q) list = [tp.found];
+      else if (tp.look !== q) {
+        tp.look = q; $("tp-note").textContent = "Looking up this address…";
+        S().tokenInfo(q).then(i => { if (tp.look !== q) return; tp.found = { address: i.address, symbol: i.symbol, dec: i.dec, unlisted: true }; tpRender(); })
+          .catch(e => { if (tp.look === q) $("tp-note").textContent = e.message; });
+      }
+    }
+    const other = $(tp.side === "s-from" ? "s-to" : "s-from").value;
+    $("tp-list").innerHTML = list.length ? list.map(t => `<button type="button" class="tp-row" role="option" data-tp="${esc(t.address)}">
+      <span class="ic">${esc(t.symbol.slice(0, 3))}</span>
+      <span><b>${esc(t.symbol)}</b><small>${esc(t.name || (t.address === NAT ? "Native token" : short(t.address)))}</small></span>
+      <span class="note mono">${t.unlisted ? "Not listed" : t.address === other ? "Selected" : t.address === NAT ? "" : short(t.address)}</span></button>`).join("")
+      : (q && !isCa ? `<p class="note" style="padding:10px 8px">No token matches "${esc(q)}". Paste its contract address instead.</p>` : "");
+    if (list.some(t => t.unlisted)) $("tp-note").textContent = "This token isn't in the top pools. Anyone can create a token, so check the address with the project before you buy. Taxed tokens may need 3% slippage.";
+  }
+  function tpPick(addr) {
+    let t = sw.tokens.get(addr);
+    if (!t && tp.found && tp.found.address === addr) { t = addTok({ ...tp.found, liq: 0 }); renderSwapOptions(); }
+    if (!t) return;
+    const side = tp.side, other = side === "s-from" ? "s-to" : "s-from";
+    if ($(other).value === t.address) $(other).value = $(side).value; // picking the other side's token swaps them
+    $(side).value = t.address;
+    tokLabels(); tpClose();
+    sw.q = null; quoteSoon(); swapBalances();
+  }
+  $("s-from-b").addEventListener("click", () => tpOpen("s-from"));
+  $("s-to-b").addEventListener("click", () => tpOpen("s-to"));
+  $("tp-x").addEventListener("click", tpClose);
+  $("tp-q").addEventListener("input", tpRender);
+  $("tp").addEventListener("click", e => {
+    const b = e.target.closest("[data-tp]");
+    if (b) return tpPick(b.dataset.tp);
+    if (e.target === $("tp")) tpClose(); // click on the backdrop
   });
   DEF.forEach(addTok); renderSwapOptions();
   setInterval(() => { if (!sw.busy && $("view-swap").classList.contains("on") && parseFloat($("s-in").value) > 0 && !document.hidden) getQuote(); }, 20000);

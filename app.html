@@ -76,7 +76,16 @@ label.f input{width:100%}
 .vt-name{display:block;max-width:300px;overflow:hidden;text-overflow:ellipsis}
 .vt-spark svg{display:block;margin-left:auto}
 #vd-msg.err{color:var(--down)}#vd-msg.ok{color:var(--up)}
-#s-custom{width:100%;font-size:13px}
+.tokbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:999px;padding:8px 12px 8px 14px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap;min-height:40px}
+.tokbtn::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);margin-left:4px;opacity:.6}
+#tp{max-width:420px;padding:20px}
+#tp-list{max-height:min(420px,55vh);overflow-y:auto;margin:10px -8px 0;display:grid}
+.tp-row{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 8px;border-radius:10px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.tp-row:hover,.tp-row:focus-visible{background:var(--panel2)}
+.tp-row .ic{width:34px;height:34px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--muted)}
+.tp-row b{display:block}.tp-row small{color:var(--muted);font-size:12px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.tp-pop{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tp-pop button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 #s-msg.err{color:var(--down)}#s-msg.ok{color:var(--up)}
 #fd-msg.err{color:var(--down)}#fd-msg.ok{color:var(--up)}
 #sk-msg.err,#sk-omsg.err,#sk-d-msg.err,#sk-c-msg.err{color:var(--down)}#sk-msg.ok,#sk-omsg.ok,#sk-d-msg.ok,#sk-c-msg.ok{color:var(--up)}
@@ -223,7 +232,7 @@ dialog .btn{margin-top:8px}
           <button type="button" aria-pressed="true" data-mt="elysium">Elysium tokens</button>
           <button type="button" aria-pressed="false" data-mt="perps">Hyperliquid perps</button>
         </div>
-        <input id="mk-search" type="search" placeholder="Search markets" aria-label="Search markets" style="width:min(260px,100%)">
+        <input id="mk-search" type="search" placeholder="Search or paste address" aria-label="Search markets or paste a token address" style="width:min(260px,100%)">
       </div>
       <div id="mk-perps" class="scroll" hidden>
         <table>
@@ -478,8 +487,15 @@ dialog .btn{margin-top:8px}
   <!-- SWAP -->
   <section class="view" id="view-swap" aria-label="Swap">
     <div class="swap">
-      <div class="f-h" style="margin-bottom:8px">
+      <div class="f-h" style="margin-bottom:8px;flex-wrap:wrap;gap:8px">
         <h2 style="font-size:24px">Swap</h2>
+        <div class="seg" role="group" aria-label="Network">
+          <button type="button" data-snet="elysium" aria-pressed="true">Elysium</button>
+          <button type="button" data-snet="hyperevm" aria-pressed="false">HyperEVM</button>
+        </div>
+      </div>
+      <div class="f-h" style="margin-bottom:4px">
+        <span class="note">Max slippage</span>
         <div class="seg" role="group" aria-label="Slippage" title="Max price movement you accept">
           <button type="button" data-slip="50" aria-pressed="true">0.5%</button>
           <button type="button" data-slip="100" aria-pressed="false">1%</button>
@@ -488,14 +504,13 @@ dialog .btn{margin-top:8px}
       </div>
       <div class="sbox">
         <div class="f-h"><span class="note">You pay</span><button type="button" class="link" id="s-bal-in" hidden></button></div>
-        <div class="row"><input id="s-in" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" aria-label="Amount to pay"><select id="s-from" aria-label="Token to pay"></select></div>
+        <div class="row"><input id="s-in" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" aria-label="Amount to pay"><select id="s-from" hidden></select><button type="button" class="tokbtn" id="s-from-b" aria-label="Choose token to pay">–</button></div>
       </div>
       <button class="flip" type="button" id="s-flip" aria-label="Switch tokens">↓</button>
       <div class="sbox">
         <div class="f-h"><span class="note">You get</span><span class="note" id="s-bal-out"></span></div>
-        <div class="row"><input id="s-out" type="text" placeholder="0.00" readonly aria-label="Amount to receive"><select id="s-to" aria-label="Token to receive"></select></div>
+        <div class="row"><input id="s-out" type="text" placeholder="0.00" readonly aria-label="Amount to receive"><select id="s-to" hidden></select><button type="button" class="tokbtn" id="s-to-b" aria-label="Choose token to receive">–</button></div>
       </div>
-      <input id="s-custom" type="text" spellcheck="false" autocomplete="off" placeholder="Paste a token address to add it" aria-label="Token address">
       <div class="sbox sum mono" style="font-size:13px">
         <div><span>Rate</span><span id="s-rate">–</span></div>
         <div><span>Route</span><span id="s-route">–</span></div>
@@ -505,7 +520,7 @@ dialog .btn{margin-top:8px}
       </div>
       <button class="btn btn-primary" type="button" id="s-go" style="border-radius:12px;min-height:52px">Connect wallet</button>
       <p class="note" id="s-msg" role="status" aria-live="polite" style="text-align:center"></p>
-      <p class="note" style="text-align:center">Best route across every Elysium DEX. Swaps go straight from your wallet.</p>
+      <p class="note" style="text-align:center" id="s-foot">Best route across every Elysium DEX. Swaps go straight from your wallet.</p>
     </div>
   </section>
 
@@ -677,6 +692,14 @@ dialog .btn{margin-top:8px}
     </div>
   </section>
 </main>
+
+<dialog id="tp" aria-labelledby="tp-title">
+  <div style="display:flex;align-items:center;gap:12px"><h3 id="tp-title" style="margin:0 auto 0 0">Select a token</h3><button type="button" class="link" id="tp-x">Close</button></div>
+  <input id="tp-q" type="search" spellcheck="false" autocomplete="off" placeholder="Search name or paste address" aria-label="Search tokens or paste a contract address" style="width:100%;margin-top:12px">
+  <div class="tp-pop" id="tp-pop"></div>
+  <div id="tp-list" role="listbox" aria-label="Tokens"></div>
+  <p class="note" id="tp-note" style="margin:8px 0 0"></p>
+</dialog>
 
 <dialog id="fd" aria-labelledby="fd-title">
   <div style="display:flex;align-items:start;gap:12px"><h3 id="fd-title" style="margin-right:auto">Deposit</h3><button type="button" class="link" id="fd-x" aria-label="Close">Close</button></div>

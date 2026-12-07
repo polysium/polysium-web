@@ -1,10 +1,18 @@
-// Elysium swaps. Routes come from KyberSwap's aggregator, which searches every Elysium DEX
-// (Uniswap, Aerodrome, Ramses, Montra and more). The swap is sent from the user's own wallet.
+// Swaps on Elysium and HyperEVM. Routes come from KyberSwap's aggregator, which searches every DEX
+// on the chain. The swap is sent from the user's own wallet.
+// window.SWAP is Elysium; SWAP.net("hyperevm") gives the same API for HyperEVM.
 window.SWAP = (() => {
-  const C = (window.APP_CONFIG && window.APP_CONFIG.elysium) || {};
-  const API = "https://aggregator-api.kyberswap.com/elysium/api/v1";
-  const RPC = C.rpcUrl || "https://rpc.elysium.kinetiq.xyz";
-  const CHAIN = C.chainId || 99901;
+const EL = (window.APP_CONFIG && window.APP_CONFIG.elysium) || {};
+const NETS = {
+  elysium: { name: "Elysium", slug: "elysium", rpcUrl: EL.rpcUrl || "https://rpc.elysium.kinetiq.xyz", chainId: EL.chainId || 99901, explorer: EL.explorer || "https://elyscan.live" },
+  hyperevm: { name: "HyperEVM", slug: "hyperevm", rpcUrl: "https://rpc.hyperliquid.xyz/evm", chainId: 999, explorer: "https://hyperevmscan.io" }
+};
+const made = {};
+function make(key) {
+  const C = { ...EL, ...NETS[key] };
+  const API = "https://aggregator-api.kyberswap.com/" + C.slug + "/api/v1";
+  const RPC = C.rpcUrl;
+  const CHAIN = C.chainId;
   const CHAIN_HEX = "0x" + CHAIN.toString(16);
   const NATIVE = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
   const isAddr = a => /^0x[0-9a-fA-F]{40}$/.test(a || "");
@@ -43,7 +51,7 @@ window.SWAP = (() => {
   }
   async function tokenInfo(addr) {
     const [d, s] = await Promise.all([call(addr, "0x313ce567"), call(addr, "0x95d89b41").catch(() => "0x")]);
-    if (!d || d === "0x") throw new Error("That address is not a token on Elysium.");
+    if (!d || d === "0x") throw new Error("That address is not a token on " + C.name + ".");
     return { address: addr.toLowerCase(), dec: parseInt(d, 16), symbol: s && s !== "0x" ? decodeStr(s) : "TOKEN" };
   }
   async function balance(owner, token) {
@@ -82,7 +90,7 @@ window.SWAP = (() => {
     } catch (e) {
       if (e && (e.code === 4902 || /unrecognized|not added|unknown chain/i.test(e.message || ""))) {
         await eth.request({ method: "wallet_addEthereumChain", params: [{
-          chainId: CHAIN_HEX, chainName: "Elysium",
+          chainId: CHAIN_HEX, chainName: C.name,
           nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
           rpcUrls: [RPC], blockExplorerUrls: C.explorer ? [C.explorer] : []
         }] });
@@ -103,7 +111,11 @@ window.SWAP = (() => {
     const hash = await send(eth, { from: owner, to: token, data: "0x095ea7b3" + pad(spender) + pad(amountWei.toString(16)) });
     return wait(hash);
   }
-  const txUrl = h => (C.explorer || "https://elyscan.live") + "/tx/" + h;
+  const txUrl = h => C.explorer + "/tx/" + h;
 
-  return { NATIVE, toWei, fromWei, tokenInfo, balance, allowance, quote, build, ensureChain, approve, send, wait, txUrl, isAddr, feeBps: FEE_TO ? FEE_BPS : 0 };
+  return { key, name: C.name, chainId: CHAIN, NATIVE, toWei, fromWei, tokenInfo, balance, allowance, quote, build, ensureChain, approve, send, wait, txUrl, isAddr, feeBps: FEE_TO ? FEE_BPS : 0 };
+}
+const api = made.elysium = make("elysium");
+api.net = key => made[key] || (made[key] = make(key));
+return api;
 })();

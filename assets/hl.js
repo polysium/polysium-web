@@ -230,11 +230,30 @@ window.HL = (() => {
       };
     });
   }
-  async function elyPools(kind = "top") {
-    const path = kind === "new"
-      ? "/new_pools?page=1&include=base_token,dex"
-      : "/pools?page=1&sort=h24_volume_usd_desc&include=base_token,dex";
-    return poolRows(await gt(path));
+  // Full list (up to 200 pools) from our cached /api/pools; falls back to GeckoTerminal's first page.
+  async function elyPools(kind = "top", net = "elysium") {
+    const key = "pools:" + net + ":" + kind, hit = cache.get(key);
+    if (hit && Date.now() - hit.t < 60000) return hit.v;
+    try {
+      const r = await fetch(`/api/pools?net=${net}&kind=${kind}`);
+      const j = await r.json();
+      if (!r.ok || !j.rows) throw new Error(j.error || "HTTP " + r.status);
+      const v = j.rows.map(x => ({ ...x, dex: DEX[x.dexId] || x.dexId.replace(/-(elysium|hyperevm)$/, "").split("-").map(w => w[0].toUpperCase() + w.slice(1)).join(" ") }));
+      cache.set(key, { t: Date.now(), v });
+      return v;
+    } catch (e) {
+      const base = "https://api.geckoterminal.com/api/v2/networks/" + net;
+      const path = kind === "new" ? "/new_pools?page=1&include=base_token,dex" : "/pools?page=1&sort=h24_volume_usd_desc&include=base_token,dex";
+      const r = await fetch(base + path, { headers: { Accept: "application/json" } });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return poolRows(await r.json());
+    }
+  }
+  // Pools for one token, for a contract address pasted into search.
+  async function tokenPools(addr, net = "elysium") {
+    const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/${net}/tokens/${addr}/pools?include=base_token,dex`, { headers: { Accept: "application/json" } });
+    if (!r.ok) return [];
+    return poolRows(await r.json()).filter(p => p.token && p.token.toLowerCase() === addr.toLowerCase());
   }
   async function elyPool(addr) {
     const d = await gt("/pools/" + addr + "?include=base_token,dex", 30000);
@@ -271,5 +290,5 @@ window.HL = (() => {
     return v;
   }
 
-  return { spotMarkets, spotBalances, pmEvents, elyPools, elyPool, elyCandles, age, post, markets, candles, account, esc, price, usd, pct, fundingHr, fundingApr, short, drawCandles };
+  return { spotMarkets, spotBalances, pmEvents, elyPools, tokenPools, elyPool, elyCandles, age, post, markets, candles, account, esc, price, usd, pct, fundingHr, fundingApr, short, drawCandles };
 })();
