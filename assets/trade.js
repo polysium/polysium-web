@@ -13,7 +13,7 @@ window.TRADE = (() => {
     if (window.ethers) return Promise.resolve(window.ethers);
     if (!lib) lib = new Promise((ok, no) => {
       const s = document.createElement("script");
-      s.src = "assets/vendor/ethers.umd.min.js";
+      s.src = "/assets/vendor/ethers.umd.min.js";
       s.onload = () => ok(window.ethers);
       s.onerror = () => no(new Error("Couldn't load the signing library."));
       document.head.appendChild(s);

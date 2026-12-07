@@ -6,7 +6,7 @@ Static site, no build step. Upload the whole folder to any static host
 ## Files
 - `index.html` landing page
 - `docs.html` user docs (served at /docs)
-- `app.html` trading app with three modes: Spot (Elysium tokens, Hyperliquid spot, Swap, Vaults), Perps (Trade, Markets, Wallets), Predict (Polymarket)
+- `app.html` trading app, served at /spot, /spot/hyperliquid, /swap, /vaults, /perps, /perps/markets, /wallets, /predict and /token/<pool>; with three modes: Spot (Elysium tokens, Hyperliquid spot, Swap, Vaults), Perps (Trade, Markets, Wallets), Predict (Polymarket)
 - `assets/config.js` brand name, links, token contract, Elysium and Hyperliquid settings
 - `assets/hl.js` data feeds (Hyperliquid, GeckoTerminal, Polymarket) + chart
 - `assets/swap.js` Elysium swap routing and execution

@@ -2,10 +2,16 @@
   publish = "."
   command = ""
 
-# Clean URLs: /app serves app.html; old .html addresses move to the clean ones.
+# Old addresses move to the clean ones.
+[[redirects]]
+  from = "/app"
+  to = "/spot"
+  status = 301
+  force = true
+
 [[redirects]]
   from = "/app.html"
-  to = "/app"
+  to = "/spot"
   status = 301
   force = true
 
@@ -20,3 +26,49 @@
   to = "/docs"
   status = 301
   force = true
+
+# App pages, all served by the same app shell.
+[[redirects]]
+  from = "/spot"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/spot/*"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/swap"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/vaults"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/perps"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/perps/*"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/wallets"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/predict"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/token/*"
+  to = "/app.html"
+  status = 200

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Polysium App</title>
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
 <meta name="claude:search" content="Trading app for Elysium and Hyperliquid: live perps market table, candle chart with order ticket, swap panel, wallet tracker showing positions and fills for any address, and a vaults page marked coming soon. Looks like a crypto exchange or DEX terminal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="/assets/style.css">
 <style>
 body{font-size:15px}
 .nav .wrap{gap:18px}
@@ -206,7 +206,7 @@ dialog .btn{margin-top:8px}
 
   <!-- TOKEN TERMINAL -->
   <section class="view" id="view-token" aria-label="Token">
-    <p style="margin-bottom:12px"><a href="#markets" class="note">← All Elysium tokens</a></p>
+    <p style="margin-bottom:12px"><a href="/spot" class="note">← All Elysium tokens</a></p>
     <div class="card">
       <div class="mk-head">
         <span id="tk-name" style="font-weight:600;font-size:18px">–</span><strong class="mono" id="tk-px">–</strong><span class="mono" id="tk-chg"></span>
@@ -224,7 +224,7 @@ dialog .btn{margin-top:8px}
         <span class="muted">Token</span><code class="mono" id="tk-addr" style="font-size:13px;word-break:break-all"></code>
         <button class="btn btn-ghost" type="button" id="tk-copy" style="min-height:36px;padding:0 14px;font-size:13px">Copy address</button>
         <a class="btn btn-ghost" id="tk-ds" target="_blank" rel="noopener" style="min-height:36px;padding:0 14px;font-size:13px">DexScreener</a>
-        <a class="btn btn-primary" href="#swap" id="tk-swap" style="min-height:36px;padding:0 14px;font-size:13px;margin-left:auto">Swap</a>
+        <a class="btn btn-primary" href="/swap" id="tk-swap" style="min-height:36px;padding:0 14px;font-size:13px;margin-left:auto">Swap</a>
       </div>
     </div>
   </section>
@@ -373,10 +373,10 @@ dialog .btn{margin-top:8px}
   <button class="btn btn-primary" type="button" id="dlg-x">Got it</button>
 </dialog>
 
-<script src="assets/config.js"></script>
-<script src="assets/hl.js"></script>
-<script src="assets/trade.js"></script>
-<script src="assets/swap.js"></script>
-<script src="assets/app.js"></script>
+<script src="/assets/config.js"></script>
+<script src="/assets/hl.js"></script>
+<script src="/assets/trade.js"></script>
+<script src="/assets/swap.js"></script>
+<script src="/assets/app.js"></script>
 </body>
 </html>

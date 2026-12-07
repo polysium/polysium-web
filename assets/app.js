@@ -31,16 +31,45 @@
     predict: [["predict", "Markets"]]
   };
   const HOME = { spot: "markets", perps: "perps", predict: "predict" };
+  // Clean URLs: /spot, /spot/hyperliquid, /swap, /vaults, /perps, /perps/markets, /wallets, /predict, /token/<pool>
+  const PATH = { markets: "/spot", "spot-hl": "/spot/hyperliquid", swap: "/swap", vaults: "/vaults", perps: "/perps", "perp-markets": "/perps/markets", wallets: "/wallets", predict: "/predict" };
+  const pathOf = v => v === "token" ? "/token/" + (state.pool || "") : PATH[v] || "/spot";
+  function viewOf(path) {
+    const p = path.replace(/\/+$/, "") || "/";
+    const t = p.match(/^\/token\/(0x[0-9a-fA-F]{40,64})$/);
+    if (t) { state.pool = t[1].toLowerCase(); store.set("pool", state.pool); return "token"; }
+    return Object.keys(PATH).find(k => PATH[k] === p) || "markets";
+  }
+  function go(v, replace) {
+    const p = pathOf(v);
+    if (location.pathname !== p) history[replace ? "replaceState" : "pushState"](null, "", p);
+    route();
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("popstate", route);
+  document.addEventListener("click", e => {
+    const a = e.target.closest("a[href^='/']");
+    if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    const p = a.getAttribute("href");
+    if (p === "/" || p.startsWith("/docs") || p.startsWith("/assets")) return;
+    e.preventDefault();
+    if (location.pathname !== p) history.pushState(null, "", p);
+    route(); window.scrollTo(0, 0);
+  });
+  { // old links like /app#perps
+    const h = location.hash.slice(1);
+    if (VIEWS.includes(h)) history.replaceState(null, "", h === "token" ? "/token/" + (store.get("pool", "") || "") : PATH[h] || "/spot");
+  }
   document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => {
     const m = b.dataset.mode;
-    location.hash = store.get("last-" + m, HOME[m]);
+    go(store.get("last-" + m, HOME[m]));
   }));
   function route() {
-    const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "markets";
+    const v = viewOf(location.pathname);
     const mode = MODE[v];
     if (v !== "token") store.set("last-" + mode, v);
     document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
-    $("subtabs").innerHTML = TABS[mode].map(([h, n, t]) => `<a href="#${h}">${n}${t ? ` <span class="tag soon">${t}</span>` : ""}</a>`).join("");
+    $("subtabs").innerHTML = TABS[mode].map(([h, n, t]) => `<a href="${PATH[h]}">${n}${t ? ` <span class="tag soon">${t}</span>` : ""}</a>`).join("");
     $("subtabs").style.display = TABS[mode].length < 2 ? "none" : "";
     const shown = v === "perp-markets" ? "markets" : v === "spot-hl" ? "perps" : v;
     if (v === "perps" || v === "spot-hl") setKind(v === "spot-hl" ? "spot" : "perp");
@@ -54,12 +83,11 @@
     if (v === "predict") loadPredict();
     const cur = v === "token" ? "markets" : v;
     document.querySelectorAll("#subtabs a").forEach(a => {
-      if (a.getAttribute("href") === "#" + cur) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      if (a.getAttribute("href") === PATH[cur]) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     if (v === "perps" || v === "spot-hl") loadChart();
     if (v === "token") loadToken();
   }
-  window.addEventListener("hashchange", route);
 
   // ---------- markets ----------
   const sortRows = rows => rows.slice().sort((a, b) => {
@@ -93,7 +121,7 @@
     const tr = e.target.closest("tr[data-coin]");
     if (!tr) return;
     selectCoin(tr.dataset.coin);
-    location.hash = "perps";
+    go("perps");
   });
 
   // ---------- predict (Polymarket) ----------
@@ -186,13 +214,13 @@
     const tr = e.target.closest("tr[data-pool]");
     if (!tr) return;
     state.pool = tr.dataset.pool; store.set("pool", state.pool);
-    location.hash = "token";
+    go("token");
   });
 
   // ---------- token terminal ----------
   let tokReq = 0, curTok = null;
   async function loadToken() {
-    if (!state.pool) { location.hash = "markets"; return; }
+    if (!state.pool) { go("markets", true); return; }
     const id = ++tokReq;
     try {
       const [t, c] = await Promise.all([HL.elyPool(state.pool), HL.elyCandles(state.pool, state.tiv)]);
@@ -228,7 +256,7 @@
   $("tk-swap").addEventListener("click", e => {
     e.preventDefault();
     if (curTok && curTok.token) swapTo(curTok.token, curTok.symbol, curTok.dec);
-    location.hash = "swap";
+    go("swap");
   });
 
 
@@ -574,7 +602,7 @@
   $("connect").addEventListener("click", () => {
     if (!state.addr) return connect();
     $("track-addr").value = state.addr;
-    location.hash = "wallets";
+    go("wallets");
     track(state.addr);
   });
   if (window.ethereum && window.ethereum.on) {
