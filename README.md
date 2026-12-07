@@ -25,7 +25,7 @@ Change `brand` in `assets/config.js` and the name in the two `<title>` tags.
 - Candle chart (15m, 1h, 4h, 1D)
 - Connect wallet (Rabby, MetaMask, any injected EVM wallet)
 - Your Hyperliquid positions after connecting, with one-click Close
-- Perps trading: Enable trading approves a Polysium agent key (trade only, cannot withdraw), then market orders go straight to Hyperliquid with no wallet pop-up
+- Perps trading: market and limit orders, take profit / stop loss, open orders with cancel. Enable trading approves a Polysium agent key (trade only, cannot withdraw), then market orders go straight to Hyperliquid with no wallet pop-up
 - Builder fee: set `hyperliquid.builderAddress` in `assets/config.js`; the fee is `builderFeeTenthsBp` (20 = 0.02%). With no address, orders carry no fee
 - Wallet tracker: positions, account value and last 25 fills for any address
 - Predict: live Polymarket events (Trending, Crypto, Politics, Sports, Economy) with odds, volume and end date
@@ -35,7 +35,7 @@ Data sources: Hyperliquid public API, Polymarket Gamma API, GeckoTerminal public
 If the Hyperliquid API can't be reached, pages fall back to sample data and say so.
 
 ## Next integrations
-1. Limit orders, TP/SL and open-order list for perps
+1. Edit TP/SL on an open position
 2. Elysium network: chain ID 99901 and RPC confirmed; add `explorer` when picked
 3. Swap router contract on Elysium, then quotes in the Swap tab
 4. Indexer for Elysium tokens, token terminal and leaderboard

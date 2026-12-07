@@ -62,6 +62,12 @@ label.f input{width:100%}
 .sum{display:grid;gap:6px;font-size:13px}
 .sum div{display:flex;justify-content:space-between;gap:12px}
 .sum span:first-child{color:var(--muted)}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;user-select:none}
+.chk input{width:16px;height:16px;accent-color:var(--accent)}
+.tpsl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tpsl small{display:block;min-height:1.2em;margin-top:4px;font-size:11px;color:var(--muted)}
+.tpsl small.up{color:var(--up)}.tpsl small.down{color:var(--down)}
+#acct-tabs button span{color:var(--muted);font-weight:500}
 #t-msg.err{color:var(--down)}#t-msg.ok{color:var(--up)}
 .btn-x{font:inherit;font-size:12px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}.btn-x:hover{border-color:var(--ink)}
 .ticket .btn{width:100%;border-radius:10px}
@@ -110,7 +116,7 @@ dialog .btn{margin-top:8px}
 
 <header class="nav">
   <div class="wrap">
-    <a class="logo" href="index.html" aria-label="Home">
+    <a class="logo" href="/" aria-label="Home">
       <svg viewBox="6 5 448 488" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M 241 61.7 L 241 114.7 238.1 118.7 C 231.1 128.3, 224.5 132.5, 175 158.3 C 44.7 226.1, 39 229.3, 30.4 237.3 C 22.1 245, 14.2 256.2, 11.1 264.5 C 8.3 271.9, 7.9 338.2, 10.5 348.5 C 14.2 362.7, 23.1 372.8, 41 383.1 C 47.3 386.7, 58.8 393.4, 66.5 397.9 C 74.2 402.5, 92.2 413.1, 106.5 421.5 C 120.8 429.9, 146.4 445, 163.5 455 C 204.8 479.5, 221.3 489, 222.3 489 C 222.7 489, 223 466.3, 223 438.5 L 223 388.1 230.1 383 C 234.1 380.3, 243.6 374.6, 251.4 370.4 C 259.2 366.1, 271.8 359.2, 279.5 355 C 287.2 350.7, 305.2 340.8, 319.5 333 C 333.8 325.1, 351.4 315.5, 358.5 311.5 C 365.6 307.6, 381.6 298.8, 394 292 C 437.9 267.9, 442.6 264.5, 448.2 253.3 L 450.5 248.5 450.5 199.5 C 450.5 143.4, 451 147.1, 440.8 132.3 C 432.8 120.7, 428.1 117.3, 390.5 95.3 C 383.9 91.4, 363.9 79.7, 346 69.3 C 266.5 22.8, 244.9 10.3, 242.8 9.5 C 241.1 8.8, 241 11.7, 241 61.7 M 239.6 132.2 C 238.7 148.1, 235.3 180, 233.5 189.6 C 228.5 216.2, 217 231.5, 192.4 243.8 C 171.7 254.2, 126 264.9, 88.8 268.2 C 80.6 268.9, 74 269.7, 74 270 C 74 270.3, 77.7 271.3, 82.3 272.3 C 93.6 274.9, 114.1 281.8, 128.5 287.9 C 182.5 311.1, 214.4 340.9, 220.7 374.1 C 223 386.2, 223.1 386.3, 224.6 377.7 C 226.9 364.6, 233.9 334, 236.6 325 C 244.6 298.8, 258.4 283.4, 285.1 270.6 C 312.7 257.4, 336.7 251.5, 389.5 245.2 L 395.5 244.5 384.6 242.2 C 340.9 232.9, 298.1 212.3, 273.3 188.6 C 255.4 171.6, 246.2 154.3, 242.4 131 C 241.6 125.8, 240.7 121.4, 240.6 121.3 C 240.4 121.1, 240 126, 239.6 132.2"/></svg>
       <span data-brand>Polysium</span>
     </a>
@@ -240,26 +246,44 @@ dialog .btn{margin-top:8px}
           <div class="chartbox"><canvas id="pp-chart"></canvas></div>
         </div>
         <div class="card">
-          <div class="card-h"><h2>Your positions</h2><span class="note" id="pos-note"></span></div>
+          <div class="card-h">
+            <div class="seg" role="group" aria-label="Account" id="acct-tabs">
+              <button type="button" data-acct="pos" aria-pressed="true">Positions <span id="pos-n"></span></button>
+              <button type="button" data-acct="ord" aria-pressed="false">Open orders <span id="ord-n"></span></button>
+            </div>
+            <span class="note" id="pos-note" style="margin-left:auto"></span>
+            <button type="button" class="btn-x" id="ord-all" hidden>Cancel all</button>
+          </div>
           <div class="scroll" id="pos-body"><div class="empty"><p>Connect a wallet to see your Hyperliquid positions.</p></div></div>
+          <div class="scroll" id="ord-body" hidden><div class="empty"><p>Connect a wallet to see your open orders.</p></div></div>
         </div>
       </div>
 
       <div class="card ticket">
-        <div class="card-h"><h2>Place order</h2><span class="note">Market</span></div>
+        <div class="card-h"><h2>Place order</h2>
+          <div class="seg" role="group" aria-label="Order type" style="margin-left:auto">
+            <button type="button" data-ot="market" aria-pressed="true">Market</button>
+            <button type="button" data-ot="limit" aria-pressed="false">Limit</button>
+          </div></div>
         <div class="card-b">
           <div class="side" role="group" aria-label="Side">
             <button type="button" class="long" aria-pressed="true" data-side="long">Long</button>
             <button type="button" class="short" aria-pressed="false" data-side="short">Short</button>
           </div>
+          <label class="f" id="t-limit-f" style="display:none">Limit price<input id="t-limit" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></label>
           <label class="f">Margin (USDC)<input id="t-size" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></label>
           <label class="f">Leverage
             <span class="lev"><input id="t-lev" type="range" min="1" max="40" value="5"><span class="mono" id="t-lev-v" style="min-width:3ch">5x</span></span>
           </label>
+          <label class="chk"><input type="checkbox" id="t-tpsl"> Take profit / Stop loss</label>
+          <div class="tpsl" id="t-tpsl-f" style="display:none">
+            <label class="f">Take profit<input id="t-tp" type="number" inputmode="decimal" min="0" step="any" placeholder="Price"><small class="mono" id="t-tp-r"></small></label>
+            <label class="f">Stop loss<input id="t-sl" type="number" inputmode="decimal" min="0" step="any" placeholder="Price"><small class="mono" id="t-sl-r"></small></label>
+          </div>
           <div class="sum mono">
             <div><span>Position size</span><span id="t-pos">–</span></div>
             <div><span>Size in coin</span><span id="t-coin">–</span></div>
-            <div><span>Mark price</span><span id="t-px">–</span></div>
+            <div><span id="t-px-l">Mark price</span><span id="t-px">–</span></div>
             <div><span>Available</span><span id="t-avail">–</span></div>
             <div id="t-fee-row" hidden><span>Polysium fee</span><span id="t-fee">–</span></div>
           </div>

@@ -301,10 +301,16 @@
     const r = cur();
     const m = parseFloat($("t-size").value) || 0;
     const lev = +$("t-lev").value;
+    const isLim = state.ot === "limit";
+    const lp = parseFloat($("t-limit").value) || 0;
+    const ref = isLim && lp ? lp : r ? r.px : 0;
+    $("t-px-l").textContent = isLim ? "Mark price" : "Est. fill near";
+    tpslHint("t-tp", "t-tp-r", ref, lev, m);
+    tpslHint("t-sl", "t-sl-r", ref, lev, m);
     $("t-lev-v").textContent = lev + "x";
     $("t-px").textContent = r ? price(r.px) : "–";
     $("t-pos").textContent = m ? usd(m * lev) : "–";
-    $("t-coin").textContent = m && r ? (m * lev / r.px).toPrecision(5) + " " + r.coin : "–";
+    $("t-coin").textContent = m && ref ? (m * lev / ref).toPrecision(5) + " " + r.coin : "–";
     $("t-avail").textContent = state.avail == null ? "–" : usd(state.avail);
     $("t-fee-row").style.display = TRADE.builder ? "" : "none";
     $("t-fee").textContent = m ? TRADE.feeRate + " · " + usd(m * lev * parseFloat(TRADE.feeRate) / 100) : TRADE.feeRate;
@@ -315,6 +321,24 @@
     go.style.background = state.addr ? (state.side === "long" ? "var(--up)" : "var(--down)") : "";
     go.style.color = state.addr ? "#fff" : "";
   }
+  state.ot = "market";
+  function tpslHint(inp, out, ref, lev, m) {
+    const v = parseFloat($(inp).value), el = $(out);
+    if (!v || !ref) { el.textContent = ""; el.className = "mono"; return; }
+    const move = (v - ref) / ref * (state.side === "long" ? 1 : -1);
+    el.textContent = (move >= 0 ? "+" : "") + (move * lev * 100).toFixed(1) + "% · " + (move >= 0 ? "+" : "-") + usd(Math.abs(move * lev * m)).replace("-", "");
+    el.className = "mono " + (move >= 0 ? "up" : "down");
+  }
+  document.querySelectorAll("[data-ot]").forEach(b => b.addEventListener("click", () => {
+    state.ot = b.dataset.ot;
+    document.querySelectorAll("[data-ot]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("t-limit-f").style.display = state.ot === "limit" ? "" : "none";
+    const r = cur();
+    if (state.ot === "limit" && r && !$("t-limit").value) $("t-limit").value = +(+r.px).toPrecision(5);
+    updateTicket();
+  }));
+  $("t-tpsl").addEventListener("change", () => { $("t-tpsl-f").style.display = $("t-tpsl").checked ? "" : "none"; updateTicket(); });
+  ["t-limit", "t-tp", "t-sl"].forEach(id => $(id).addEventListener("input", updateTicket));
   $("t-size").addEventListener("input", updateTicket);
   $("t-lev").addEventListener("input", updateTicket);
   function msg(text, kind) {
@@ -353,15 +377,27 @@
     if (margin * lev < 10) return msg("Orders must be worth at least $10.", "err");
     if (state.avail != null && margin > state.avail) return msg("That's more than your available margin (" + usd(state.avail) + ").", "err");
     const isBuy = state.side === "long";
+    const isLim = state.ot === "limit";
+    const lp = parseFloat($("t-limit").value) || 0;
+    if (isLim && !lp) return msg("Enter a limit price.", "err");
+    const ref = isLim ? lp : r.px;
+    const useT = $("t-tpsl").checked;
+    const tp = useT ? parseFloat($("t-tp").value) || null : null;
+    const sl = useT ? parseFloat($("t-sl").value) || null : null;
+    if (useT && !tp && !sl) return msg("Enter a take profit or stop loss price, or untick it.", "err");
+    if (tp && (isBuy ? tp <= ref : tp >= ref)) return msg(`Take profit must be ${isBuy ? "above" : "below"} ${price(ref)} for a ${isBuy ? "long" : "short"}.`, "err");
+    if (sl && (isBuy ? sl >= ref : sl <= ref)) return msg(`Stop loss must be ${isBuy ? "below" : "above"} ${price(ref)} for a ${isBuy ? "long" : "short"}.`, "err");
     msg("");
     try {
       const st = await busy("Sending…", async () => {
         await TRADE.setLeverage(state.addr, r.asset, lev, true);
-        return TRADE.market(state.addr, { asset: r.asset, szDec: r.szDec, isBuy, sz: margin * lev / r.px, mark: r.px });
+        return TRADE.place(state.addr, { asset: r.asset, szDec: r.szDec, isBuy, sz: margin * lev / ref, mark: r.px, kind: state.ot, limitPx: lp, tp, sl });
       });
       const f = st && st.filled;
-      msg(f ? `${isBuy ? "Bought" : "Sold"} ${f.totalSz} ${r.coin} at ${price(+f.avgPx)}.` : "Order sent.", "ok");
-      $("t-size").value = ""; updateTicket();
+      const extra = tp || sl ? " TP/SL set." : "";
+      msg(f ? `${isBuy ? "Bought" : "Sold"} ${f.totalSz} ${r.coin} at ${price(+f.avgPx)}.${extra}`
+        : st && st.resting ? `Limit order placed at ${price(lp)}.${extra}` : "Order sent." + extra, "ok");
+      $("t-size").value = ""; $("t-tp").value = ""; $("t-sl").value = ""; updateTicket();
       setTimeout(loadPositions, 1200);
     } catch (e) {
       msg(niceErr(e), "err");
@@ -376,6 +412,55 @@
       setTimeout(loadPositions, 1200);
     } catch (e) { say("Couldn't close " + coin, niceErr(e)); }
   }
+  // ---------- open orders ----------
+  const OT = { "Limit": "Limit", "Stop Market": "Stop loss", "Take Profit Market": "Take profit", "Stop Limit": "Stop limit", "Take Profit Limit": "TP limit" };
+  async function loadOrders() {
+    const out = $("ord-body");
+    if (!state.addr) { state.orders = []; out.innerHTML = `<div class="empty"><p>Connect a wallet to see your open orders.</p></div>`; $("ord-n").textContent = ""; $("ord-all").hidden = true; return; }
+    try {
+      const list = (await HL.post({ type: "frontendOpenOrders", user: state.addr })).filter(o => !String(o.coin).startsWith("@"));
+      state.orders = list;
+      $("ord-n").textContent = list.length ? list.length : "";
+      $("ord-all").hidden = !list.length || state.acct !== "ord";
+      out.innerHTML = !list.length ? `<div class="empty"><p>No open orders.</p></div>` :
+        `<table><thead><tr><th>Market</th><th>Type</th><th class="r">Size</th><th class="r">Price</th><th class="r">Trigger</th><th class="r">Placed</th><th></th></tr></thead><tbody>` +
+        list.map(o => `<tr><td><b>${esc(o.coin)}</b> <span class="${o.side === "B" ? "up" : "down"}">${o.side === "B" ? "Buy" : "Sell"}</span></td>
+          <td>${esc(OT[o.orderType] || o.orderType || "Limit")}${o.reduceOnly ? ' <span class="note">reduce</span>' : ""}</td>
+          <td class="r num">${esc(+o.sz === 0 && o.origSz ? o.origSz : o.sz)}</td>
+          <td class="r num">${o.isTrigger && /Market/.test(o.orderType || "") ? "Market" : price(+o.limitPx)}</td>
+          <td class="r num">${o.isTrigger ? esc(o.triggerCondition || price(+o.triggerPx)) : "–"}</td>
+          <td class="r num muted">${new Date(o.timestamp).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
+          <td class="r"><button type="button" class="btn-x" data-cancel="${esc(o.oid)}" data-coin="${esc(o.coin)}">Cancel</button></td></tr>`).join("") + `</tbody></table>`;
+    } catch (e) {
+      out.innerHTML = `<div class="empty"><p>Couldn't load open orders. Try again in a moment.</p></div>`;
+    }
+  }
+  async function cancelOrders(list) {
+    if (!TRADE.ready(state.addr)) return say("Enable trading first", "Press Enable trading in the order panel, then you can cancel orders here.");
+    const assetOf = c => (state.rows.find(x => x.coin === c) || {}).asset;
+    const items = list.map(o => ({ a: assetOf(o.coin), o: +o.oid })).filter(x => x.a != null);
+    try { await TRADE.cancel(state.addr, items); }
+    catch (e) { say("Couldn't cancel", niceErr(e)); }
+    setTimeout(loadOrders, 800);
+  }
+  $("ord-body").addEventListener("click", e => {
+    const b = e.target.closest("button[data-cancel]");
+    if (!b) return;
+    b.disabled = true; b.textContent = "Cancelling…";
+    cancelOrders([{ coin: b.dataset.coin, oid: b.dataset.cancel }]);
+  });
+  $("ord-all").addEventListener("click", () => { $("ord-all").disabled = true; cancelOrders(state.orders || []).finally(() => { $("ord-all").disabled = false; }); });
+  state.acct = "pos";
+  document.querySelectorAll("[data-acct]").forEach(b => b.addEventListener("click", () => {
+    state.acct = b.dataset.acct;
+    document.querySelectorAll("[data-acct]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("pos-body").hidden = state.acct !== "pos";
+    $("ord-body").hidden = state.acct !== "ord";
+    $("pos-note").style.visibility = state.acct === "pos" ? "" : "hidden";
+    $("ord-all").hidden = state.acct !== "ord" || !(state.orders || []).length;
+  }));
+  setInterval(() => { if (state.addr && $("view-perps").classList.contains("on") && !document.hidden) loadPositions(); }, 20000);
+
   $("pos-body").addEventListener("click", e => {
     const b = e.target.closest("button[data-close]");
     if (!b) return;
@@ -438,6 +523,9 @@
       state.avail = +st.withdrawable;
       updateTicket();
       out.innerHTML = positionsTable(st, true);
+      const n = (st.assetPositions || []).filter(p => +p.position.szi !== 0).length;
+      $("pos-n").textContent = n ? n : "";
+      loadOrders();
     } catch (e) {
       out.innerHTML = `<div class="empty"><p>Couldn't reach Hyperliquid. Try again in a moment.</p></div>`;
     }

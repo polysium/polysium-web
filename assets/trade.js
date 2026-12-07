@@ -142,6 +142,37 @@ window.TRADE = (() => {
   const setLeverage = (user, asset, leverage, isCross = true) =>
     l1(user, { type: "updateLeverage", asset, isCross, leverage: Math.max(1, Math.round(leverage)) });
 
+  const withBuilder = action => { if (BUILDER && FEE > 0) action.builder = { b: BUILDER, f: FEE }; return action; };
+  const firstErr = res => {
+    const sts = (res && res.data && res.data.statuses) || [];
+    const bad = sts.find(x => x && x.error);
+    if (bad) throw new Error(bad.error);
+    return sts;
+  };
+
+  // Place an entry order (market or limit) with optional take profit / stop loss attached.
+  // kind: "market" | "limit". tp/sl are trigger prices (numbers) or null.
+  async function place(user, { asset, szDec, isBuy, sz, mark, kind = "market", limitPx, tp, sl, slippage = 0.03 }) {
+    const size = roundSz(sz, szDec);
+    if (!(size > 0)) throw new Error("Order size is too small for this market.");
+    const px = kind === "limit" ? roundPx(limitPx, szDec) : roundPx(mark * (isBuy ? 1 + slippage : 1 - slippage), szDec);
+    const orders = [{ a: asset, b: isBuy, p: wire(px), s: wire(size), r: false, t: { limit: { tif: kind === "limit" ? "Gtc" : "Ioc" } } }];
+    const trig = (trigPx, tpsl) => {
+      const t = roundPx(trigPx, szDec);
+      const lim = roundPx(t * (isBuy ? 0.9 : 1.1), szDec); // closing side, 10% slippage cap like Hyperliquid's own UI
+      orders.push({ a: asset, b: !isBuy, p: wire(lim), s: wire(size), r: true, t: { trigger: { isMarket: true, triggerPx: wire(t), tpsl } } });
+    };
+    if (tp) trig(tp, "tp");
+    if (sl) trig(sl, "sl");
+    const action = withBuilder({ type: "order", orders, grouping: orders.length > 1 ? "normalTpsl" : "na" });
+    return firstErr(await l1(user, action))[0];
+  }
+
+  async function cancel(user, list) { // list: [{a, o}]
+    if (!list.length) return [];
+    return firstErr(await l1(user, { type: "cancel", cancels: list.map(x => ({ a: x.a, o: x.o })) }));
+  }
+
   // Market order = IOC limit with a slippage cap.
   async function market(user, { asset, szDec, isBuy, sz, mark, reduceOnly = false, slippage = 0.03 }) {
     const px = roundPx(mark * (isBuy ? 1 + slippage : 1 - slippage), szDec);
@@ -152,12 +183,8 @@ window.TRADE = (() => {
       orders: [{ a: asset, b: isBuy, p: wire(px), s: wire(size), r: reduceOnly, t: { limit: { tif: "Ioc" } } }],
       grouping: "na"
     };
-    if (BUILDER && FEE > 0) action.builder = { b: BUILDER, f: FEE };
-    const res = await l1(user, action);
-    const st = res && res.data && res.data.statuses && res.data.statuses[0];
-    if (st && st.error) throw new Error(st.error);
-    return st;
+    return firstErr(await l1(user, withBuilder(action)))[0];
   }
 
-  return { ready, enable, setLeverage, market, pack, wire, roundPx, roundSz, builder: BUILDER, feeRate: FEE_RATE, _l1: l1 };
+  return { ready, enable, setLeverage, market, place, cancel, pack, wire, roundPx, roundSz, builder: BUILDER, feeRate: FEE_RATE, _l1: l1 };
 })();

@@ -1,3 +1,16 @@
 [build]
   publish = "."
   command = ""
+
+# Clean URLs: /app serves app.html; old .html addresses move to the clean ones.
+[[redirects]]
+  from = "/app.html"
+  to = "/app"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/index.html"
+  to = "/"
+  status = 301
+  force = true
