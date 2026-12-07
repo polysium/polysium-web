@@ -6,7 +6,7 @@
   document.querySelectorAll("[data-brand]").forEach(el => el.textContent = C.brand);
   document.title = C.brand + " App";
 
-  const state = { el: { kind: "top", rows: [], montra: false, failed: false }, pool: null, tiv: "1h", rows: [], live: true, sortK: "vol", sortDir: -1, coin: "BTC", iv: "1h", side: "long", addr: null };
+  const state = { el: { kind: "top", rows: [], montra: false, failed: false, sortK: "", sortDir: -1, prev: {} }, pool: null, tiv: "1h", rows: [], live: true, sortK: "vol", sortDir: -1, coin: "BTC", iv: "1h", side: "long", addr: null };
 
   const store = {
     get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
@@ -157,13 +157,21 @@
         renderEly();
       }).catch(() => {});
     }
-    const rows = state.el.rows.filter(r => (!state.el.montra || r.dexId === "montra") && (ca ? (r.token || "").toLowerCase() === ca || (r.pool || "").toLowerCase() === ca
+    const k = state.el.kind, move = !ca && (k === "gainers" || k === "losers");
+    let rows = state.el.rows.filter(r => (!state.el.montra || r.dexId === "montra") && (ca ? (r.token || "").toLowerCase() === ca || (r.pool || "").toLowerCase() === ca
       : !q || r.name.toUpperCase().includes(q) || (r.tname || "").toUpperCase().includes(q)));
+    // Movers skip thin pools, where one small trade swings the price.
+    if (move) rows = rows.filter(r => r.liq >= 5000 && r.vol >= 1000 && isFinite(r.chg) && (k === "gainers" ? r.chg > 0 : r.chg < 0));
+    const val = (r, key) => key === "txs" ? (r.buys || 0) + (r.sells || 0) : key === "created" ? -Date.parse(r.created || 0) : +r[key] || 0;
+    const sk = state.el.sortK || (move ? "chg" : ""), sd = state.el.sortK ? state.el.sortDir : k === "losers" ? 1 : -1;
+    if (sk) rows = rows.slice().sort((a, b) => (val(a, sk) - val(b, sk)) * sd);
+    document.querySelectorAll("th[data-ek]").forEach(th => { th.classList.toggle("on", th.dataset.ek === sk); th.classList.toggle("asc", th.dataset.ek === sk && sd > 0); });
+    const prev = state.el.prev, fl = r => { const o = prev[r.pool]; return o == null || o === r.px ? "" : r.px > o ? " fl-up" : " fl-dn"; };
     body.innerHTML = rows.length ? rows.map(r => `
       <tr data-pool="${esc(r.pool)}" style="cursor:pointer">
         <td><b>${esc(r.name)}</b></td>
         <td class="muted">${esc(r.dex)}</td>
-        <td class="r num">$${price(r.px)}</td>
+        <td class="r num${fl(r)}">$${price(r.px)}</td>
         <td class="r num ${r.chg >= 0 ? "up" : "down"}">${pct(r.chg)}</td>
         <td class="r num">${usd(r.vol)}</td>
         <td class="r num">${usd(r.liq)}</td>
@@ -171,10 +179,11 @@
         <td class="r num"><span class="up">${esc(r.buys)}</span> / <span class="down">${esc(r.sells)}</span></td>
         <td class="r num muted">${age(r.created)}</td>
       </tr>`).join("") : `<tr><td colspan="9" class="muted">${ca ? (state.el.missing === ca ? "No Elysium pool found for this address." : "Looking up this address…") : state.el.rows.length ? "No pair matches this filter." : "Loading Elysium pools…"}</td></tr>`;
+    state.el.prev = Object.fromEntries(state.el.rows.map(r => [r.pool, r.px]));
   }
   async function loadEly() {
     try {
-      state.el.rows = await HL.elyPools(state.el.kind);
+      state.el.rows = await HL.elyPools(state.el.kind === "new" ? "new" : "top");
       state.el.failed = false;
       buildSwapTokens();
     } catch (e) { state.el.failed = true; }
@@ -182,8 +191,16 @@
   }
   document.querySelectorAll("[data-el]").forEach(b => b.addEventListener("click", () => {
     document.querySelectorAll("[data-el]").forEach(x => x.setAttribute("aria-pressed", x === b));
-    state.el.kind = b.dataset.el; state.el.rows = [];
-    renderEly(); loadEly();
+    const was = state.el.kind === "new", now = b.dataset.el === "new";
+    state.el.kind = b.dataset.el; state.el.sortK = "";
+    if (was !== now) { state.el.rows = []; state.el.prev = {}; renderEly(); loadEly(); } else renderEly();
+  }));
+  // Click a column to sort by it; click again to flip the order.
+  document.querySelectorAll("th[data-ek]").forEach(th => th.addEventListener("click", () => {
+    const k = th.dataset.ek, mv = state.el.kind === "gainers" || state.el.kind === "losers";
+    const cur = state.el.sortK || (mv ? "chg" : ""), dir = state.el.sortK ? state.el.sortDir : state.el.kind === "losers" ? 1 : -1;
+    state.el.sortDir = cur === k ? -dir : -1; state.el.sortK = k;
+    renderEly();
   }));
   $("el-montra").addEventListener("change", e => { state.el.montra = e.target.checked; renderEly(); });
   $("el-body").addEventListener("click", e => {

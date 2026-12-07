@@ -34,7 +34,13 @@ main{padding:20px max(3vw,12px) 48px;max-width:1440px;margin:0 auto}
 .seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .empty{padding:48px 20px;text-align:center;color:var(--muted);display:grid;gap:8px;justify-items:center}
 .empty h3{color:var(--ink)}
-th[data-k]{cursor:pointer}
+th[data-k],th[data-ek]{cursor:pointer}
+th[data-ek]:hover{color:var(--ink)}
+th[data-ek].on::after{content:" \2193";font-size:.85em}
+th[data-ek].on.asc::after{content:" \2191"}
+@keyframes flup{from{background:rgba(22,163,74,.16)}to{background:transparent}}
+@keyframes fldn{from{background:rgba(220,38,38,.16)}to{background:transparent}}
+td.fl-up{animation:flup 1.6s ease-out}td.fl-dn{animation:fldn 1.6s ease-out}
 th[data-k]:hover{color:var(--ink)}
 tbody tr[data-coin]{cursor:pointer}
 
@@ -252,6 +258,8 @@ dialog .btn{margin-top:8px}
         <div class="card-h" style="border-bottom:0;padding-bottom:0">
           <div class="seg" role="group" aria-label="Elysium list">
             <button type="button" aria-pressed="true" data-el="top">Top volume</button>
+            <button type="button" aria-pressed="false" data-el="gainers">Gainers</button>
+            <button type="button" aria-pressed="false" data-el="losers">Losers</button>
             <button type="button" aria-pressed="false" data-el="new">New pairs</button>
           </div>
           <label class="note" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="el-montra" style="min-height:auto;width:18px;height:18px"> Montra only</label>
@@ -259,8 +267,8 @@ dialog .btn{margin-top:8px}
         <div class="scroll">
           <table>
             <thead><tr>
-              <th>Pair</th><th>DEX</th><th class="r">Price</th><th class="r">24h</th><th class="r">24h volume</th>
-              <th class="r">Liquidity</th><th class="r">Market cap</th><th class="r">Buys / sells</th><th class="r">Age</th>
+              <th>Pair</th><th>DEX</th><th class="r" data-ek="px">Price</th><th class="r" data-ek="chg">24h</th><th class="r" data-ek="vol">24h volume</th>
+              <th class="r" data-ek="liq">Liquidity</th><th class="r" data-ek="fdv">Market cap</th><th class="r" data-ek="txs">Buys / sells</th><th class="r" data-ek="created">Age</th>
             </tr></thead>
             <tbody id="el-body"><tr><td colspan="9" class="muted">Loading Elysium pools…</td></tr></tbody>
           </table>
