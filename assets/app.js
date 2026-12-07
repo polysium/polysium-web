@@ -727,7 +727,7 @@
     if ($("s-from").value === t.address) $("s-from").value = DEF[1].address;
     sw.q = null; quoteSoon(); swapBalances();
   }
-  const DEXN = { "ramses-v3": "Ramses v3", "ramses-v2": "Ramses", "uniswap-v4": "Uniswap v4", "uniswapv3": "Uniswap v3", "uniswap-v3": "Uniswap v3", "uniswap-v2": "Uniswap v2", "uniswap": "Uniswap", "aerodrome": "Aerodrome", "aerodrome-cl": "Aerodrome CL", "montra": "Montra" };
+  const DEXN = { "ramses-v3": "Ramses v3", "ramses-v2": "Ramses", "uniswap-v4": "Uniswap v4", "uniswapv3": "Uniswap v3", "uniswap-v3": "Uniswap v3", "uniswap-v2": "Uniswap v2", "uniswap": "Uniswap", "aerodrome": "Aerodrome", "aerodrome-cl": "Aerodrome CL", "montra": "Montra", "uniswap-v4-fee": "Uniswap v4", "metric-propamm": "Metric" };
   const dexName = x => DEXN[x] || x.split("-").map(w => /^v\d/.test(w) ? w : w[0].toUpperCase() + w.slice(1)).join(" ");
   const fmtAmt = v => !isFinite(v) ? "–" : v === 0 ? "0" : v < 0.0001 ? "<0.0001" : v >= 1 ? (+v.toFixed(v >= 1000 ? 2 : 4)).toLocaleString("en-US", { maximumFractionDigits: 4 }) : (+v.toPrecision(4)).toString();
 
@@ -853,7 +853,9 @@
     try {
       const i = await SWAP.tokenInfo(a);
       await swapTo(i.address, i.symbol, i.dec);
-      $("s-custom").value = ""; smsg(`Added ${esc(i.symbol)}.`, "ok");
+      $("s-custom").value = "";
+      const known = state.el.rows.some(r => r.token && r.token.toLowerCase() === i.address);
+      smsg(known ? `Added ${esc(i.symbol)}.` : `Added ${esc(i.symbol)}. Anyone can create a token, so double-check this address with the project before you buy. Taxed tokens may need 3% slippage.`, known ? "ok" : "");
     } catch (e) { smsg(esc(e.message), "err"); }
   });
   DEF.forEach(addTok); renderSwapOptions();
