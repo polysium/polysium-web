@@ -202,5 +202,5 @@ window.TRADE = (() => {
     return firstErr(await l1(user, withBuilder(action)))[0];
   }
 
-  return { ready, enable, setLeverage, market, place, cancel, transfer, vault, pack, wire, roundPx, roundSz, builder: BUILDER, feeRate: FEE_RATE, _l1: l1 };
+  return { lib: ethersLib, ready, enable, setLeverage, market, place, cancel, transfer, vault, pack, wire, roundPx, roundSz, builder: BUILDER, feeRate: FEE_RATE, _l1: l1 };
 })();

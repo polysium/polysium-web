@@ -6,9 +6,12 @@ Static site, no build step. Upload the whole folder to any static host
 ## Files
 - `index.html` landing page
 - `docs.html` user docs (served at /docs)
-- `app.html` trading app, served at /spot, /spot/hyperliquid, /swap, /vaults, /perps, /perps/markets, /wallets, /predict and /token/<pool>; with three modes: Spot (Elysium tokens, Hyperliquid spot, Swap, Vaults), Perps (Trade, Markets, Wallets), Predict (Polymarket)
+- `app.html` trading app, served at /spot, /spot/hyperliquid, /swap, /vaults, /perps, /perps/markets, /wallets, /predict, /predict/<event>, /predict/portfolio and /token/<pool>; with three modes: Spot (Elysium tokens, Hyperliquid spot, Swap), Perps (Trade, Markets, Vaults, Wallets), Predict (Markets, Portfolio)
 - `assets/config.js` brand name, links, token contract, Elysium and Hyperliquid settings
 - `assets/hl.js` data feeds (Hyperliquid, GeckoTerminal, Polymarket) + chart
+- `assets/poly.js` Polymarket trading: account detection (Deposit Wallet, Safe, Proxy), CLOB sign-in, signed orders straight to the CLOB, positions, deposits via the Polymarket bridge
+- `assets/predict.js` Predict screens (market list, event page with chart, order book and ticket, portfolio)
+- `netlify/functions/pm-sign.mjs` builder signature for gas-free account setup through Polymarket's relayer (off until POLY_BUILDER_API_KEY / POLY_BUILDER_SECRET / POLY_BUILDER_PASSPHRASE are set in Netlify)
 - `assets/swap.js` Elysium swap routing and execution
 - `assets/trade.js` Hyperliquid order signing (agent key, builder fee)
 - `assets/vendor/ethers.umd.min.js` ethers v6, loaded only when trading
@@ -31,7 +34,7 @@ Change `brand` in `assets/config.js` and the name in the two `<title>` tags.
 - Builder fee: set `hyperliquid.builderAddress` in `assets/config.js`; the fee is `builderFeeTenthsBp` (20 = 0.02%). With no address, orders carry no fee
 - Wallet tracker: positions, account value and last 25 fills for any address
 - Vaults: every open Hyperliquid vault with $10K+ TVL (list served by `netlify/functions/vaults.mjs` at /api/vaults, cached 10 min), detail page, deposit and withdraw
-- Predict: live Polymarket events (Trending, Crypto, Politics, Sports, Economy) with odds, volume and end date
+- Predict: every live Polymarket market with search and categories; event pages with chance chart, outcomes, live order book and a market/limit ticket; portfolio with positions, open orders and deposit addresses. Builder code in `assets/config.js` → polymarket.builderCode attributes fees to Polysium.
 
 Data sources: Hyperliquid public API, Polymarket Gamma API, GeckoTerminal public API for Elysium (free tier, ~30 requests/min per visitor IP; responses are cached 30-60s in the browser).
 
@@ -42,5 +45,5 @@ If the Hyperliquid API can't be reached, pages fall back to sample data and say 
 2. Elysium network: chain ID 99901 and RPC confirmed; add `explorer` when picked
 4. Indexer for Elysium tokens, token terminal and leaderboard
 5. Embedded wallet (Privy or Turnkey) for email/Apple sign-in
-6. Polymarket trading in-app (CLOB API on Polygon, USDC; must block restricted regions)
+6. Gas-free Polymarket account creation and withdrawals (set the builder API keys in Netlify)
 7. HyperCore routing and vaults once Elysium opens the connection

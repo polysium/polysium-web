@@ -23,23 +23,25 @@
   $("dlg-x").addEventListener("click", () => dlg.close ? dlg.close() : dlg.removeAttribute("open"));
 
   // ---------- routing ----------
-  const VIEWS = ["markets", "token", "spot-hl", "swap", "vaults", "perps", "perp-markets", "wallets", "predict"];
-  const MODE = { vault: "perps", markets: "spot", token: "spot", "spot-hl": "spot", swap: "spot", vaults: "perps", perps: "perps", "perp-markets": "perps", wallets: "perps", predict: "predict" };
+  const VIEWS = ["markets", "token", "spot-hl", "swap", "vaults", "perps", "perp-markets", "wallets", "predict", "pevent", "pport"];
+  const MODE = { vault: "perps", markets: "spot", token: "spot", "spot-hl": "spot", swap: "spot", vaults: "perps", perps: "perps", "perp-markets": "perps", wallets: "perps", predict: "predict", pevent: "predict", pport: "predict" };
   const TABS = {
     spot: [["markets", "Elysium"], ["spot-hl", "Hyperliquid"], ["swap", "Swap"]],
     perps: [["perps", "Trade"], ["perp-markets", "Markets"], ["vaults", "Vaults"], ["wallets", "Wallets"]],
-    predict: [["predict", "Markets"]]
+    predict: [["predict", "Markets"], ["pport", "Portfolio"]]
   };
   const HOME = { spot: "markets", perps: "perps", predict: "predict" };
   // Clean URLs: /spot, /spot/hyperliquid, /swap, /vaults, /perps, /perps/markets, /wallets, /predict, /token/<pool>
-  const PATH = { markets: "/spot", "spot-hl": "/spot/hyperliquid", swap: "/swap", vaults: "/vaults", perps: "/perps", "perp-markets": "/perps/markets", wallets: "/wallets", predict: "/predict" };
-  const pathOf = v => v === "token" ? "/token/" + (state.pool || "") : v === "vault" ? "/vaults/" + (state.vault || "") : PATH[v] || "/spot";
+  const PATH = { markets: "/spot", "spot-hl": "/spot/hyperliquid", swap: "/swap", vaults: "/vaults", perps: "/perps", "perp-markets": "/perps/markets", wallets: "/wallets", predict: "/predict", pport: "/predict/portfolio" };
+  const pathOf = v => v === "token" ? "/token/" + (state.pool || "") : v === "vault" ? "/vaults/" + (state.vault || "") : v === "pevent" ? "/predict/" + (state.pslug || "") : PATH[v] || "/spot";
   function viewOf(path) {
     const p = path.replace(/\/+$/, "") || "/";
     const t = p.match(/^\/token\/(0x[0-9a-fA-F]{40,64})$/);
     if (t) { state.pool = t[1].toLowerCase(); store.set("pool", state.pool); return "token"; }
     const vm = p.match(/^\/vaults\/(0x[0-9a-fA-F]{40})$/);
     if (vm) { state.vault = vm[1].toLowerCase(); return "vault"; }
+    const pe = p.match(/^\/predict\/([A-Za-z0-9._-]+)$/);
+    if (pe && pe[1] !== "portfolio") { state.pslug = pe[1]; return "pevent"; }
     return Object.keys(PATH).find(k => PATH[k] === p) || "markets";
   }
   function go(v, replace) {
@@ -69,7 +71,7 @@
   function route() {
     const v = viewOf(location.pathname);
     const mode = MODE[v];
-    if (v !== "token" && v !== "vault") store.set("last-" + mode, v);
+    if (v !== "token" && v !== "vault" && v !== "pevent") store.set("last-" + mode, v);
     document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
     $("subtabs").innerHTML = TABS[mode].map(([h, n, t]) => `<a href="${PATH[h]}">${n}${t ? ` <span class="tag soon">${t}</span>` : ""}</a>`).join("");
     $("subtabs").style.display = TABS[mode].length < 2 ? "none" : "";
@@ -82,9 +84,9 @@
       $("mk-elysium").hidden = perps;
       $("mk-title").textContent = perps ? "Hyperliquid perps" : "Elysium tokens";
     }
-    if (v === "predict") loadPredict();
+    if (mode === "predict") PREDICT.show(v, state.pslug); else document.title = C.brand + " App";
     if (v === "vaults" || v === "vault") showVaults(v === "vault");
-    const cur = v === "token" ? "markets" : v === "vault" ? "vaults" : v;
+    const cur = v === "token" ? "markets" : v === "vault" ? "vaults" : v === "pevent" ? "predict" : v;
     document.querySelectorAll("#subtabs a").forEach(a => {
       if (a.getAttribute("href") === PATH[cur]) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
@@ -126,49 +128,6 @@
     selectCoin(tr.dataset.coin);
     go("perps");
   });
-
-  // ---------- predict (Polymarket) ----------
-  const pm = { cat: "", rows: [], failed: false };
-  const pctOdds = p => (p * 100 < 1 && p > 0 ? "<1" : Math.round(p * 100)) + "%";
-  const endDay = iso => { const d = new Date(iso); return isNaN(d) ? "" : "Ends " + d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: d.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined }); };
-  function pmRows(e) {
-    const main = e.markets.slice().sort((a, b) => b.vol - a.vol)[0];
-    const yn = main.outcomes.join() === "Yes,No";
-    if (e.markets.length === 1 || (!e.neg && !yn)) {
-      const m = main;
-      return m.outcomes.map((o, i) => ({ label: o, p: m.prices[i] || 0 }));
-    }
-    return e.markets.map(m => ({ label: m.label, p: m.prices[0] || 0 })).sort((a, b) => b.p - a.p);
-  }
-  function renderPredict() {
-    const grid = $("pm-grid");
-    if (pm.failed && !pm.rows.length) { grid.innerHTML = `<p class="muted" style="padding:16px;background:var(--panel)">Couldn't reach Polymarket right now. Try again in a minute.</p>`; return; }
-    const q = $("pm-search").value.trim().toLowerCase();
-    const rows = pm.rows.filter(e => !q || e.title.toLowerCase().includes(q) || e.markets.some(m => m.label.toLowerCase().includes(q)));
-    if (!rows.length) { grid.innerHTML = `<p class="muted" style="padding:16px;background:var(--panel)">${pm.rows.length ? "No market matches your search." : "Loading markets…"}</p>`; return; }
-    grid.innerHTML = rows.map(e => {
-      const all = pmRows(e), top = all.slice(0, 3), more = all.length - top.length;
-      return `<article class="pm">
-        <h3>${esc(e.title)}</h3>
-        <div style="display:grid;gap:8px">${top.map(r => `<div class="pm-row"><span title="${esc(r.label)}">${esc(r.label)}</span><span class="pm-bar"><i style="width:${Math.max(1, Math.round(r.p * 100))}%"></i></span><b>${pctOdds(r.p)}</b></div>`).join("")}
-        ${more > 0 ? `<span class="note">+${more} more</span>` : ""}</div>
-        <div class="pm-f"><span>${usd(e.vol24)} today</span><span>${usd(e.vol)} total</span><span>${esc(endDay(e.end))}</span>
-          <a href="https://polymarket.com/event/${encodeURIComponent(e.slug)}" target="_blank" rel="noopener">Open ↗</a></div>
-      </article>`;
-    }).join("");
-  }
-  let pmReq = 0;
-  async function loadPredict() {
-    const id = ++pmReq;
-    try { const rows = await HL.pmEvents(pm.cat); if (id !== pmReq) return; pm.rows = rows; pm.failed = false; }
-    catch (e) { if (id !== pmReq) return; pm.failed = true; }
-    renderPredict();
-  }
-  document.querySelectorAll("[data-cat]").forEach(b => b.addEventListener("click", () => {
-    document.querySelectorAll("[data-cat]").forEach(x => x.setAttribute("aria-pressed", x === b));
-    pm.cat = b.dataset.cat; pm.rows = []; renderPredict(); loadPredict();
-  }));
-  $("pm-search").addEventListener("input", renderPredict);
 
   document.querySelectorAll("[data-mt]").forEach(b => b.addEventListener("click", () => {
     document.querySelectorAll("[data-mt]").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -602,6 +561,7 @@
     loadPositions();
     swapBalances(); renderSwap();
     if (vt.det) { loadVault(); loadMine(); }
+    PREDICT.wallet();
   }
   $("connect").addEventListener("click", () => {
     if (!state.addr) return connect();
@@ -1087,6 +1047,7 @@
   });
 
   // ---------- boot ----------
+  PREDICT.init({ $, esc, usd, short, say, connect, addr: () => state.addr, nav: p => { if (location.pathname !== p) history.pushState(null, "", p); route(); window.scrollTo(0, 0); } });
   async function boot() {
     renderWatch();
     state.pool = store.get("pool", null);

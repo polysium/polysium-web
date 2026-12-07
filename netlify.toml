@@ -74,6 +74,11 @@
   status = 200
 
 [[redirects]]
+  from = "/predict/*"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
   from = "/token/*"
   to = "/app.html"
   status = 200

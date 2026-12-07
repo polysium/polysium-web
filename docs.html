@@ -55,12 +55,12 @@ main{min-width:0}
   <main>
 <section id="overview">
   <h1>Polysium docs</h1>
-  <p class="lead">Polysium is a trading terminal for Elysium and Hyperliquid. You can trade spot tokens, perps and follow prediction markets from one screen, with your own wallet.</p>
+  <p class="lead">Polysium is a trading terminal for Elysium and Hyperliquid. You can trade spot tokens, perps and prediction markets from one screen, with your own wallet.</p>
   <p>You stay in control of your funds the whole time. Polysium never holds your money and never asks for your seed phrase.</p>
   <div class="cards">
     <a href="#spot"><b>Spot</b><span>Elysium tokens, best-price swaps and Hyperliquid spot.</span></a>
     <a href="#perps"><b>Perps</b><span>Long or short every Hyperliquid market.</span></a>
-    <a href="#predict"><b>Predict</b><span>Live odds from Polymarket.</span></a>
+    <a href="#predict"><b>Predict</b><span>Trade Polymarket outcomes.</span></a>
   </div>
 </section>
 
@@ -125,8 +125,19 @@ main{min-width:0}
 
 <section id="predict">
   <h2>Predict</h2>
-  <p>Predict shows live prediction markets from Polymarket: crypto, politics, sports and economy. Each card shows the current odds, volume and when the market closes.</p>
-  <p>Press <b>Open</b> to trade that market on Polymarket. Trading prediction markets inside Polysium is coming soon.</p>
+  <p>Predict lists every live Polymarket market: politics, sports, crypto, finance and more. Prices, order books and charts update live. Each share pays $1 if its outcome happens and $0 if it doesn't, so a price of 63¢ means the market sees a 63% chance.</p>
+  <h3>Trading</h3>
+  <ol>
+    <li>Connect your wallet and open any market.</li>
+    <li>Press <b>Sign in to trade</b>. It's one free signature that creates your Polymarket trading keys. No gas.</li>
+    <li>Pick Yes or No, enter an amount and confirm in your wallet. Market orders fill right away at the best prices on the book. Limit orders wait at your price until they fill or you cancel them.</li>
+  </ol>
+  <p>Every order is signed in your own wallet and sent straight from your browser to Polymarket's order book. Trades settle on Polygon into your own Polymarket account.</p>
+  <h3>Your account and cash</h3>
+  <p>If you already use Polymarket with the same wallet, Polysium finds your account automatically, with the same cash and positions. Trading cash is USD on Polygon.</p>
+  <p>To add funds, open <b>Portfolio → Deposit</b>. You get personal deposit addresses for EVM chains (Ethereum, Base, Arbitrum, Polygon and more), Solana, Bitcoin and Tron. Deposits arrive as cash in a few minutes.</p>
+  <p>Open positions and orders are in <b>Portfolio</b>, where you can sell a position or cancel an order. Winning shares pay out to your cash after the market resolves.</p>
+  <p class="warn">Prediction markets aren't available in every country. If yours is restricted, you can still browse markets, but trading stays off.</p>
 </section>
 
 <section id="vaults">
@@ -154,7 +165,8 @@ main{min-width:0}
       <tr><td>Perps</td><td>0.02% of position size</td><td>Hyperliquid trading fees</td></tr>
       <tr><td>Hyperliquid spot</td><td>0.02% of order value</td><td>Hyperliquid trading fees</td></tr>
       <tr><td>Elysium swap</td><td>0.02% of the amount received</td><td>Pool fees and Elysium gas</td></tr>
-      <tr><td>Predict, wallet tracker, charts</td><td>Free</td><td>–</td></tr>
+      <tr><td>Predict</td><td>Free</td><td>Polymarket fees, where a market has them</td></tr>
+      <tr><td>Wallet tracker, charts</td><td>Free</td><td>–</td></tr>
     </tbody>
   </table>
   <p>Fees are shown in the order panel before you confirm. On perps and Hyperliquid spot, your Enable trading signature sets the maximum fee Polysium may charge. It can't be raised without a new signature from you.</p>
@@ -167,6 +179,7 @@ main{min-width:0}
     <li><b>The trading key can't withdraw.</b> Enable trading creates a key in your browser that can place and cancel orders and move funds between your Hyperliquid account and vaults. It can never send funds out of your account. Withdrawals always need your own wallet.</li>
     <li><b>Revoke any time.</b> On Hyperliquid, open <b>More → API</b> and remove the Polysium key. Clearing this site's data in your browser also deletes it.</li>
     <li><b>Exact approvals.</b> Swaps approve only the amount you are swapping. The approval goes to the KyberSwap router on Elysium, <span class="mono">0x6131…37b5</span>.</li>
+    <li><b>Predict orders go straight to Polymarket.</b> Each order is signed in your wallet for that one trade. Your Polymarket trading keys stay in this browser and can only place and cancel orders, not move funds.</li>
     <li><b>No seed phrases.</b> Polysium will never ask for your seed phrase or private key. Anyone who does is not us.</li>
   </ul>
 </section>
@@ -182,7 +195,6 @@ main{min-width:0}
   <ul>
     <li><b>Copy-trade.</b> Follow a wallet with your own limits per trade and per day.</li>
     <li><b>Polysium vaults on Elysium.</b> Our own strategies, built once HyperCore connects to Elysium.</li>
-    <li><b>Predict trading.</b> Trade Polymarket odds without leaving Polysium.</li>
     <li><b>Mobile apps</b> for iOS and Android.</li>
     <li><b>HyperCore on Elysium.</b> Perps from Elysium as soon as the connection opens.</li>
   </ul>

@@ -6,7 +6,7 @@
 <title>Polysium App</title>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/icon-180.png">
-<meta name="claude:search" content="Trading app for Elysium and Hyperliquid: live perps market table, candle chart with order ticket, swap panel, wallet tracker showing positions and fills for any address, and a vaults page marked coming soon. Looks like a crypto exchange or DEX terminal.">
+<meta name="claude:search" content="Trading app for Elysium and Hyperliquid: live perps market table, candle chart with order ticket, swap panel, wallet tracker, Hyperliquid vaults, and prediction markets with event pages, order books and a Yes/No order ticket. Looks like a crypto exchange or DEX terminal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -24,6 +24,7 @@ body{font-size:15px}
 
 main{padding:20px max(3vw,12px) 48px;max-width:1440px;margin:0 auto}
 .view{display:none}.view.on{display:block}
+[hidden]{display:none!important}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
 .card-h{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
 .card-h h2{font-size:18px;letter-spacing:-.01em}
@@ -107,16 +108,82 @@ dialog h3{margin-bottom:10px}
 dialog p{color:var(--muted);margin-bottom:10px}
 dialog .btn{margin-top:8px}
 .modes button{min-height:36px;font-weight:600}
-.pm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1px;background:var(--line)}
-.pm{background:var(--panel);padding:16px;display:flex;flex-direction:column;gap:12px}
-.pm h3{font-size:15px;line-height:1.35}
-.pm-row{display:grid;grid-template-columns:minmax(0,1fr) 90px 48px;gap:10px;align-items:center;font-size:13px}
-.pm-row span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pm-bar{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden}
-.pm-bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
-.pm-row b{text-align:right;font-family:var(--mono);font-weight:500}
+.pm-top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:14px}
+.pm-cats{display:flex;gap:6px;overflow-x:auto;flex:1 1 480px;min-width:0;scrollbar-width:none}
+.pm-cats button{border:1px solid var(--line);background:var(--panel);color:var(--muted);font:inherit;font-size:14px;font-weight:500;padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.pm-cats button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#pm-search{flex:0 1 260px;min-width:0}
+@media(max-width:620px){#pm-search{flex-basis:100%}}
+.pm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.pm-msg{padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);grid-column:1/-1}
+.pm{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:12px;text-decoration:none;color:inherit;transition:border-color .15s}
+.pm:hover{border-color:color-mix(in srgb,var(--ink) 35%,var(--line))}
+.pm-h{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center}
+.pm-h img,.pe-head img,.pt-mk img,.pp-img{border-radius:8px;object-fit:cover;background:var(--panel2)}
+.pm-h h3{font-size:14.5px;line-height:1.3;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pm-gauge{text-align:center;font-family:var(--mono);font-size:17px;font-weight:600;line-height:1}
+.pm-gauge small{display:block;font-family:inherit;font-size:10.5px;color:var(--muted);font-weight:400;margin-top:3px}
+.pm-yn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.yes,.no{border:0;font:inherit;font-weight:600;font-size:13.5px;border-radius:8px;min-height:38px;cursor:pointer;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yes{background:color-mix(in srgb,var(--up) 14%,transparent);color:var(--up)}
+.no{background:color-mix(in srgb,var(--down) 14%,transparent);color:var(--down)}
+.yes:hover,.yes[aria-pressed=true]{background:var(--up);color:#fff}
+.no:hover,.no[aria-pressed=true]{background:var(--down);color:#fff}
+.pm-rows{display:grid;gap:7px}
+.pm-row{display:grid;grid-template-columns:minmax(0,1fr) 44px 46px 46px;gap:6px;align-items:center;font-size:13px}
+.pm-row>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-row b{text-align:right;font-family:var(--mono);font-weight:600}
+.pm-row .yes,.pm-row .no{min-height:28px;font-size:12px;padding:0 4px}
 .pm-f{margin-top:auto;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
-.pm-f a{margin-left:auto;color:var(--accent);text-decoration:none;font-weight:600}
+.pe{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+.pe-side{position:sticky;top:76px}
+@media(max-width:960px){.pe{display:flex;flex-direction:column;align-items:stretch;gap:14px}.pe>.stack-gap:first-child{display:contents}.pe-side{position:static;order:3}.pe>.stack-gap:first-child>.card:nth-child(1){order:1}.pe>.stack-gap:first-child>.card:nth-child(2){order:2}.pe>.stack-gap:first-child>.card:nth-child(3){order:4}.pe>.stack-gap:first-child>.card:nth-child(4){order:5}}
+.pe-head{display:flex;gap:14px;align-items:center}
+.pe-head h1{font-size:22px;letter-spacing:-.02em;line-height:1.25}
+.pe-chance{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:0 16px 8px}
+#pe-pct{font-size:28px;font-weight:600;letter-spacing:-.02em}
+.po{display:grid;grid-template-columns:minmax(0,1fr) 64px 92px 92px;gap:10px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);cursor:pointer}
+.po:first-child{border-top:0}
+.po[aria-current=true]{background:var(--panel2)}
+.po b{font-family:var(--mono);font-size:18px;text-align:right}
+.po .l{min-width:0}.po .l span{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.po .yes,.po .no{min-height:36px}
+@media(max-width:560px){.po{grid-template-columns:1fr 1fr}.po .l{grid-column:1}.po b{grid-column:2}.po .yes{grid-column:1;grid-row:2}.po .no{grid-column:2;grid-row:2}}
+#pe-rules{overflow-wrap:anywhere}
+.bk{width:100%;font-size:13px;font-family:var(--mono)}
+.bk td,.bk th{padding:5px 16px}
+.bk th{font-family:var(--sans,inherit);font-weight:500;font-size:11.5px;color:var(--muted);text-align:right}.bk th:first-child{text-align:left}
+.bk td{text-align:right}.bk td:first-child{text-align:left}
+.bk .a td:first-child{color:var(--down)}.bk .b td:first-child{color:var(--up)}
+.bk .sp td{color:var(--muted);font-size:12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.bk tr{background-repeat:no-repeat}
+.pt-mk{display:flex;gap:10px;align-items:center;font-weight:600;font-size:14px}
+.pt-mk:empty{display:none}
+.pt-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pt-tabs{display:flex;gap:14px}
+.pt-tabs button{border:0;background:none;font:inherit;font-size:16px;font-weight:600;color:var(--muted);padding:4px 0;cursor:pointer;border-bottom:2px solid transparent}
+.pt-tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+.pt-oc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pt-oc button{min-height:46px;font-size:15px}
+.pt-amt{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--bg)}
+.pt-amt span{font-size:26px;color:var(--ink);font-weight:600}
+.pt-amt input{border:0;background:none;font-size:26px;font-weight:600;padding:8px 0;min-height:auto;text-align:right}
+.pt-amt input:focus-visible{outline:0}
+.pt-chips{display:flex;gap:6px}
+.pt-chips button{flex:1;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:12.5px;font-weight:500;border-radius:8px;min-height:32px;cursor:pointer}
+.pt-chips button:hover{border-color:var(--ink)}
+.pt-step{display:grid;grid-template-columns:40px 1fr 40px;gap:6px}
+.pt-step button{border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:18px;border-radius:8px;cursor:pointer}
+.pt-step input{text-align:center}
+#pt-msg.err,#pp-wd-msg.err{color:var(--down)}#pt-msg.ok,#pp-wd-msg.ok{color:var(--up)}
+.pp-sum{display:flex;flex-wrap:wrap;gap:16px 34px;align-items:center}
+.pp-sum .k{font-size:12px;color:var(--muted)}.pp-sum .v{font-size:22px;font-weight:600;font-family:var(--mono);letter-spacing:-.02em}
+.pp-act{margin-left:auto;display:flex;gap:8px}
+.dep{display:grid;gap:10px}
+.dep-row{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.dep-row code{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+.oc-tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px}
+.oc-tag.y{background:color-mix(in srgb,var(--up) 14%,transparent);color:var(--up)}.oc-tag.n{background:color-mix(in srgb,var(--down) 14%,transparent);color:var(--down)}
 .banner{font-size:13px;color:var(--muted);padding:10px 14px;border:1px dashed var(--line);border-radius:8px;margin-bottom:14px;display:none}
 .banner.on{display:block}
 </style>
@@ -192,21 +259,120 @@ dialog .btn{margin-top:8px}
 
   <!-- PREDICT -->
   <section class="view" id="view-predict" aria-label="Prediction markets">
-    <div class="card">
-      <div class="card-h">
-        <h2 style="margin-right:auto">Prediction markets</h2>
-        <div class="seg" role="group" aria-label="Category" id="pm-cats">
-          <button type="button" data-cat="" aria-pressed="true">Trending</button>
-          <button type="button" data-cat="crypto" aria-pressed="false">Crypto</button>
-          <button type="button" data-cat="politics" aria-pressed="false">Politics</button>
-          <button type="button" data-cat="sports" aria-pressed="false">Sports</button>
-          <button type="button" data-cat="economy" aria-pressed="false">Economy</button>
-        </div>
-        <input id="pm-search" type="search" placeholder="Search" aria-label="Search prediction markets" style="width:min(220px,100%)">
+    <div class="pm-top">
+      <div class="pm-cats" role="group" aria-label="Category" id="pm-cats">
+        <button type="button" data-cat="" aria-pressed="true">Trending</button>
+        <button type="button" data-cat="politics" aria-pressed="false">Politics</button>
+        <button type="button" data-cat="sports" aria-pressed="false">Sports</button>
+        <button type="button" data-cat="crypto" aria-pressed="false">Crypto</button>
+        <button type="button" data-cat="finance" aria-pressed="false">Finance</button>
+        <button type="button" data-cat="economy" aria-pressed="false">Economy</button>
+        <button type="button" data-cat="geopolitics" aria-pressed="false">Geopolitics</button>
+        <button type="button" data-cat="tech" aria-pressed="false">Tech</button>
+        <button type="button" data-cat="world" aria-pressed="false">World</button>
       </div>
-      <div class="pm-grid" id="pm-grid"><p class="muted" style="padding:16px">Loading markets…</p></div>
+      <input id="pm-search" type="search" placeholder="Search markets" aria-label="Search prediction markets">
     </div>
-    <p class="note" style="margin-top:12px">Odds and volume from Polymarket. Trading prediction markets inside Polysium is coming soon.</p>
+    <div class="pm-grid" id="pm-grid"><p class="muted pm-msg">Loading markets…</p></div>
+    <div style="text-align:center;margin-top:16px"><button type="button" class="btn-x" id="pm-more" hidden>Show more</button></div>
+    <p class="note" style="margin-top:14px">Markets, prices and order books are live from Polymarket. Orders are signed in your wallet and go straight to Polymarket's order book.</p>
+  </section>
+
+  <section class="view" id="view-pevent" aria-label="Prediction market">
+    <p style="margin-bottom:12px"><a href="/predict" class="note">← All markets</a></p>
+    <div class="pe">
+      <div class="stack-gap">
+        <div class="card">
+          <div class="card-b pe-head">
+            <img id="pe-img" alt="" width="56" height="56">
+            <div style="min-width:0">
+              <h1 id="pe-title">Loading…</h1>
+              <p class="note" id="pe-meta"></p>
+            </div>
+          </div>
+          <div class="pe-chance">
+            <div><b id="pe-pct" class="mono">–</b> <span class="note" id="pe-pct-l">chance</span> <span id="pe-chg" class="mono"></span></div>
+            <div class="seg" role="group" aria-label="Range">
+              <button type="button" data-prange="1d" aria-pressed="false">1D</button>
+              <button type="button" data-prange="1w" aria-pressed="true">1W</button>
+              <button type="button" data-prange="1m" aria-pressed="false">1M</button>
+              <button type="button" data-prange="all" aria-pressed="false">All</button>
+            </div>
+          </div>
+          <div id="pe-chart" style="padding:0 12px 12px"></div>
+        </div>
+        <div class="card" id="pe-out-card">
+          <div class="card-h"><h2 style="font-size:15px;margin-right:auto">Outcomes</h2><span class="note">Chance</span></div>
+          <div id="pe-out"></div>
+        </div>
+        <div class="card">
+          <div class="card-h">
+            <h2 style="font-size:15px;margin-right:auto">Order book</h2>
+            <div class="seg" role="group" aria-label="Book side" id="pe-book-tabs"></div>
+          </div>
+          <div id="pe-book"></div>
+        </div>
+        <div class="card"><div class="card-b"><h3 style="font-size:15px;margin-bottom:8px">Rules</h3><p id="pe-rules" class="note" style="white-space:pre-line;font-size:14px"></p></div></div>
+      </div>
+      <div class="stack-gap pe-side">
+        <div class="card">
+          <div class="card-b" style="display:grid;gap:14px">
+            <div class="pt-mk" id="pt-mk"></div>
+            <div class="pt-top">
+              <div class="pt-tabs" role="group" aria-label="Side">
+                <button type="button" data-pside="BUY" aria-pressed="true">Buy</button>
+                <button type="button" data-pside="SELL" aria-pressed="false">Sell</button>
+              </div>
+              <div class="seg" role="group" aria-label="Order type">
+                <button type="button" data-pkind="market" aria-pressed="true">Market</button>
+                <button type="button" data-pkind="limit" aria-pressed="false">Limit</button>
+              </div>
+            </div>
+            <div class="pt-oc" id="pt-oc" role="group" aria-label="Outcome"></div>
+            <label class="f" id="pt-usd-f"><span class="f-h"><span>Amount</span><span id="pt-cash" class="note mono"></span></span>
+              <span class="pt-amt"><span>$</span><input id="pt-usd" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></span></label>
+            <div class="pt-chips" id="pt-usd-chips"><button type="button" data-add="1">+$1</button><button type="button" data-add="20">+$20</button><button type="button" data-add="100">+$100</button><button type="button" data-add="max">Max</button></div>
+            <label class="f" id="pt-px-f" hidden><span>Limit price (¢)</span>
+              <span class="pt-step"><button type="button" data-step="-1" aria-label="Lower price">−</button><input id="pt-px" type="number" inputmode="decimal" min="0" max="100" step="any"><button type="button" data-step="1" aria-label="Raise price">+</button></span></label>
+            <label class="f" id="pt-sh-f" hidden><span class="f-h"><span>Shares</span><span id="pt-held" class="note mono"></span></span><input id="pt-sh" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+            <div class="pt-chips" id="pt-sh-chips" hidden><button type="button" data-frac=".25">25%</button><button type="button" data-frac=".5">50%</button><button type="button" data-frac="1">Max</button></div>
+            <div class="sum mono" id="pt-sum"></div>
+            <button class="btn btn-primary" type="button" id="pt-go">Connect wallet</button>
+            <p class="note" id="pt-msg" role="status" aria-live="polite" hidden></p>
+          </div>
+        </div>
+        <div class="card"><div class="card-b" id="pt-acct"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-pport" aria-label="Prediction portfolio">
+    <div class="card">
+      <div class="card-b pp-sum" id="pp-sum"><p class="muted">Connect a wallet to see your Polymarket account.</p></div>
+    </div>
+    <div class="card" id="pp-dep" hidden style="margin-top:14px">
+      <div class="card-h"><h2 style="font-size:15px;margin-right:auto">Deposit</h2><button type="button" class="btn-x" data-pp-close>Close</button></div>
+      <div class="card-b" id="pp-dep-b"></div>
+    </div>
+    <div class="card" id="pp-wd" hidden style="margin-top:14px">
+      <div class="card-h"><h2 style="font-size:15px;margin-right:auto">Withdraw</h2><button type="button" class="btn-x" data-pp-close>Close</button></div>
+      <div class="card-b" style="display:grid;gap:12px;max-width:420px">
+        <label class="f"><span class="f-h"><span>Amount (USDC)</span><button type="button" class="link" id="pp-wd-max">Max</button></span><input id="pp-wd-amt" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></label>
+        <p class="note" id="pp-wd-to"></p>
+        <button type="button" class="btn btn-primary" id="pp-wd-go">Withdraw</button>
+        <p class="note" id="pp-wd-msg" role="status" aria-live="polite" hidden></p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="card-h">
+        <div class="seg" role="group" aria-label="Show">
+          <button type="button" data-pp="pos" aria-pressed="true">Positions <span class="muted" id="pp-pos-n"></span></button>
+          <button type="button" data-pp="ord" aria-pressed="false">Open orders <span class="muted" id="pp-ord-n"></span></button>
+        </div>
+        <button type="button" class="btn-x" id="pp-ord-all" hidden style="margin-left:auto">Cancel all</button>
+      </div>
+      <div class="scroll" id="pp-body"><div class="empty"><p>Connect a wallet to see your positions.</p></div></div>
+    </div>
   </section>
 
   <!-- TOKEN TERMINAL -->
@@ -440,6 +606,8 @@ dialog .btn{margin-top:8px}
 <script src="/assets/hl.js"></script>
 <script src="/assets/trade.js"></script>
 <script src="/assets/swap.js"></script>
+<script src="/assets/poly.js"></script>
+<script src="/assets/predict.js"></script>
 <script src="/assets/app.js"></script>
 </body>
 </html>

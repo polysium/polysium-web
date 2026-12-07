@@ -32,5 +32,11 @@ window.APP_CONFIG = {
     api: "https://api.hyperliquid.xyz/info",
     builderAddress: "", // wallet that receives the 0.02% fee; orders carry no fee while empty
     builderFeeTenthsBp: 20 // 20 = 0.02% per trade
+  },
+
+  // Predict mode (Polymarket). Orders carry no Polysium fee while builderCode is empty.
+  polymarket: {
+    builderCode: "",    // bytes32 code from polymarket.com → Settings → Builders
+    builderTakerBps: 0  // shown to users; must match the taker rate set on the builder profile
   }
 };
