@@ -34,6 +34,13 @@ window.APP_CONFIG = {
     builderFeeTenthsBp: 20 // 20 = 0.02% per trade
   },
 
+  // HYPE staking on Elysium (contracts/PolysiumStaking.sol). The Stake tab shows "Soon" until
+  // address is filled. Only the owner wallet sees the deploy button and the reward controls.
+  staking: {
+    address: "",
+    owner: "0x9a0f25965a960826c184943e88731b21438df737"
+  },
+
   // Predict mode (Polymarket). Orders carry no Polysium fee while builderCode is empty.
   polymarket: {
     builderCode: "",    // bytes32 code from polymarket.com → Settings → Builders

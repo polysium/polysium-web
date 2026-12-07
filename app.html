@@ -78,6 +78,7 @@ label.f input{width:100%}
 #vd-msg.err{color:var(--down)}#vd-msg.ok{color:var(--up)}
 #s-custom{width:100%;font-size:13px}
 #s-msg.err{color:var(--down)}#s-msg.ok{color:var(--up)}
+#sk-msg.err,#sk-omsg.err,#sk-d-msg.err{color:var(--down)}#sk-msg.ok,#sk-omsg.ok,#sk-d-msg.ok{color:var(--up)}
 #t-msg.err{color:var(--down)}#t-msg.ok{color:var(--up)}
 .btn-x{font:inherit;font-size:12px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}.btn-x:hover{border-color:var(--ink)}
 .ticket .btn{width:100%;border-radius:10px}
@@ -506,6 +507,70 @@ dialog .btn{margin-top:8px}
     </div>
   </section>
 
+  <!-- STAKE -->
+  <section class="view" id="view-stake" aria-label="Stake">
+    <div class="card" id="sk-soon">
+      <div class="card-b">
+        <h2 style="font-size:24px;margin-bottom:6px">Stake HYPE <span class="tag soon">Soon</span></h2>
+        <p class="note">Stake HYPE on Elysium and earn HYPE and Polysium token rewards, paid out every second. Opening soon.</p>
+        <div id="sk-deploy" hidden style="margin-top:16px;display:grid;gap:10px;max-width:420px">
+          <button class="btn btn-primary" type="button" id="sk-d-go">Deploy staking contract</button>
+          <p class="note" id="sk-d-msg" role="status" aria-live="polite" hidden></p>
+        </div>
+      </div>
+    </div>
+    <div class="vd" id="sk-live" hidden>
+      <div class="stack-gap">
+        <div class="card">
+          <div class="card-b">
+            <h2 style="font-size:24px;letter-spacing:-.02em">Stake HYPE</h2>
+            <p class="note" style="margin:4px 0 14px">Earn every reward that's running, paid out every second. Unstake any time.</p>
+            <div class="mk-stats mono" id="sk-stats" style="padding:0;border:0"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h3 style="font-size:15px">Rewards</h3></div>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Token</th><th class="r">APR</th><th class="r">Status</th><th class="r" id="sk-you-h" hidden>Your rewards</th></tr></thead>
+              <tbody id="sk-rows"><tr><td colspan="4" class="note">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="stack-gap">
+        <div class="card">
+          <div class="card-b" style="display:grid;gap:14px">
+            <div class="side" role="group" aria-label="Action">
+              <button type="button" class="long" aria-pressed="true" data-skside="stake">Stake</button>
+              <button type="button" class="short" aria-pressed="false" data-skside="unstake">Unstake</button>
+            </div>
+            <label class="f"><span class="f-h"><span>Amount (HYPE)</span><button type="button" class="link" id="sk-max">Max</button></span><input id="sk-amt" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></label>
+            <div class="sum mono"><div><span id="sk-avail-l">Available on Elysium</span><span id="sk-avail">–</span></div></div>
+            <button class="btn btn-primary" type="button" id="sk-go">Connect wallet</button>
+            <button class="btn" type="button" id="sk-claim" hidden>Claim</button>
+            <p class="note" id="sk-msg" role="status" aria-live="polite" hidden></p>
+            <p class="note">APR moves with the amount staked and the rewards running. It isn't a promise of future returns.</p>
+          </div>
+        </div>
+        <div class="card" id="sk-owner" hidden>
+          <div class="card-b" style="display:grid;gap:12px">
+            <h3 style="font-size:15px">Manage rewards</h3>
+            <div class="sum mono" id="sk-o-list" style="font-size:13px"></div>
+            <label class="f"><span class="f-h"><span>Fund a reward</span></span>
+              <div style="display:flex;gap:8px"><select id="sk-o-token" aria-label="Reward token" style="flex:0 0 40%"></select><input id="sk-o-amt" type="number" inputmode="decimal" min="0" step="any" placeholder="Amount" aria-label="Amount"></div></label>
+            <button class="btn btn-primary" type="button" id="sk-o-fund">Fund and start</button>
+            <label class="f"><span class="f-h"><span>Add a reward token</span></span>
+              <div style="display:flex;gap:8px"><input id="sk-o-new" placeholder="HYPE or 0x…" spellcheck="false" autocomplete="off" aria-label="Token"><input id="sk-o-days" type="number" min="1" max="730" value="30" aria-label="Period in days" style="flex:0 0 80px"></div></label>
+            <button class="btn" type="button" id="sk-o-add">Add reward (days)</button>
+            <button class="btn" type="button" id="sk-o-pause">Pause new stakes</button>
+            <p class="note" id="sk-omsg" role="status" aria-live="polite" hidden></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- WALLETS -->
   <section class="view" id="view-wallets" aria-label="Wallets">
     <div class="card">
@@ -608,6 +673,7 @@ dialog .btn{margin-top:8px}
 <script src="/assets/swap.js"></script>
 <script src="/assets/poly.js"></script>
 <script src="/assets/predict.js"></script>
+<script src="/assets/stake.js"></script>
 <script src="/assets/app.js"></script>
 </body>
 </html>

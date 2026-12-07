@@ -93,7 +93,7 @@ window.SWAP = (() => {
     const end = Date.now() + ms;
     while (Date.now() < end) {
       const r = await rpc("eth_getTransactionReceipt", [hash]).catch(() => null);
-      if (r) { if (r.status !== "0x1") throw new Error("The transaction failed on-chain. Nothing was swapped."); return r; }
+      if (r) { if (r.status !== "0x1") throw new Error("The transaction failed on-chain. Nothing changed."); return r; }
       await new Promise(ok => setTimeout(ok, 1500));
     }
     throw new Error("Still pending. Check your wallet activity.");

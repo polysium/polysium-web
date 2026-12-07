@@ -23,16 +23,16 @@
   $("dlg-x").addEventListener("click", () => dlg.close ? dlg.close() : dlg.removeAttribute("open"));
 
   // ---------- routing ----------
-  const VIEWS = ["markets", "token", "spot-hl", "swap", "vaults", "perps", "perp-markets", "wallets", "predict", "pevent", "pport"];
-  const MODE = { vault: "perps", markets: "spot", token: "spot", "spot-hl": "spot", swap: "spot", vaults: "perps", perps: "perps", "perp-markets": "perps", wallets: "perps", predict: "predict", pevent: "predict", pport: "predict" };
+  const VIEWS = ["markets", "token", "spot-hl", "swap", "stake", "vaults", "perps", "perp-markets", "wallets", "predict", "pevent", "pport"];
+  const MODE = { vault: "perps", markets: "spot", token: "spot", "spot-hl": "spot", swap: "spot", stake: "spot", vaults: "perps", perps: "perps", "perp-markets": "perps", wallets: "perps", predict: "predict", pevent: "predict", pport: "predict" };
   const TABS = {
-    spot: [["markets", "Elysium"], ["spot-hl", "Hyperliquid"], ["swap", "Swap"]],
+    spot: [["markets", "Elysium"], ["spot-hl", "Hyperliquid"], ["swap", "Swap"], ["stake", "Stake", STAKE.live ? "" : "Soon"]],
     perps: [["perps", "Trade"], ["perp-markets", "Markets"], ["vaults", "Vaults"], ["wallets", "Wallets"]],
     predict: [["predict", "Markets"], ["pport", "Portfolio"]]
   };
   const HOME = { spot: "markets", perps: "perps", predict: "predict" };
-  // Clean URLs: /spot, /spot/hyperliquid, /swap, /vaults, /perps, /perps/markets, /wallets, /predict, /token/<pool>
-  const PATH = { markets: "/spot", "spot-hl": "/spot/hyperliquid", swap: "/swap", vaults: "/vaults", perps: "/perps", "perp-markets": "/perps/markets", wallets: "/wallets", predict: "/predict", pport: "/predict/portfolio" };
+  // Clean URLs: /spot, /spot/hyperliquid, /swap, /stake, /vaults, /perps, /perps/markets, /wallets, /predict, /token/<pool>
+  const PATH = { markets: "/spot", "spot-hl": "/spot/hyperliquid", swap: "/swap", stake: "/stake", vaults: "/vaults", perps: "/perps", "perp-markets": "/perps/markets", wallets: "/wallets", predict: "/predict", pport: "/predict/portfolio" };
   const pathOf = v => v === "token" ? "/token/" + (state.pool || "") : v === "vault" ? "/vaults/" + (state.vault || "") : v === "pevent" ? "/predict/" + (state.pslug || "") : PATH[v] || "/spot";
   function viewOf(path) {
     const p = path.replace(/\/+$/, "") || "/";
@@ -86,6 +86,7 @@
     }
     if (mode === "predict") PREDICT.show(v, state.pslug); else document.title = C.brand + " App";
     if (v === "vaults" || v === "vault") showVaults(v === "vault");
+    if (v === "stake") STAKE.show();
     const cur = v === "token" ? "markets" : v === "vault" ? "vaults" : v === "pevent" ? "predict" : v;
     document.querySelectorAll("#subtabs a").forEach(a => {
       if (a.getAttribute("href") === PATH[cur]) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
@@ -562,6 +563,7 @@
     swapBalances(); renderSwap();
     if (vt.det) { loadVault(); loadMine(); }
     PREDICT.wallet();
+    STAKE.wallet();
   }
   $("connect").addEventListener("click", () => {
     if (!state.addr) return connect();
@@ -1047,6 +1049,7 @@
   });
 
   // ---------- boot ----------
+  STAKE.init({ $, esc, connect, addr: () => state.addr });
   PREDICT.init({ $, esc, usd, short, say, connect, addr: () => state.addr, nav: p => { if (location.pathname !== p) history.pushState(null, "", p); route(); window.scrollTo(0, 0); } });
   async function boot() {
     renderWatch();

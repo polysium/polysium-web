@@ -6,13 +6,15 @@ Static site, no build step. Upload the whole folder to any static host
 ## Files
 - `index.html` landing page
 - `docs.html` user docs (served at /docs)
-- `app.html` trading app, served at /spot, /spot/hyperliquid, /swap, /vaults, /perps, /perps/markets, /wallets, /predict, /predict/<event>, /predict/portfolio and /token/<pool>; with three modes: Spot (Elysium tokens, Hyperliquid spot, Swap), Perps (Trade, Markets, Vaults, Wallets), Predict (Markets, Portfolio)
+- `app.html` trading app, served at /spot, /spot/hyperliquid, /swap, /stake, /vaults, /perps, /perps/markets, /wallets, /predict, /predict/<event>, /predict/portfolio and /token/<pool>; with three modes: Spot (Elysium tokens, Hyperliquid spot, Swap, Stake), Perps (Trade, Markets, Vaults, Wallets), Predict (Markets, Portfolio)
 - `assets/config.js` brand name, links, token contract, Elysium and Hyperliquid settings
 - `assets/hl.js` data feeds (Hyperliquid, GeckoTerminal, Polymarket) + chart
 - `assets/poly.js` Polymarket trading: account detection (Deposit Wallet, Safe, Proxy), CLOB sign-in, signed orders straight to the CLOB, positions, deposits via the Polymarket bridge
 - `assets/predict.js` Predict screens (market list, event page with chart, order book and ticket, portfolio)
 - `netlify/functions/pm-sign.mjs` builder signature for gas-free account setup through Polymarket's relayer (off until POLY_BUILDER_API_KEY / POLY_BUILDER_SECRET / POLY_BUILDER_PASSPHRASE are set in Netlify)
 - `assets/swap.js` Elysium swap routing and execution
+- `assets/stake.js` HYPE staking page; `assets/stake-code.js` holds the contract bytecode, loaded only to deploy
+- `contracts/PolysiumStaking.sol` HYPE staking contract with several reward tokens (Synthetix StakingRewards model). Stake HYPE, earn HYPE and/or the Polysium token; the owner adds, funds, stops rewards and can pause new stakes, but can never touch staked HYPE or earned rewards
 - `assets/trade.js` Hyperliquid order signing (agent key, builder fee)
 - `assets/vendor/ethers.umd.min.js` ethers v6, loaded only when trading
 - `assets/app.js` app logic
