@@ -339,7 +339,7 @@
       $("t-move").style.display = "none";
       $("t-avail").textContent = state.avail == null ? "–" : usd(state.avail);
     }
-    $("t-fee-row").style.display = TRADE.builder ? "" : "none";
+    $("t-fee-row").style.display = TRADE.builder && (!state.addr || !TRADE.ready(state.addr) || TRADE.charging(state.addr)) ? "" : "none";
     $("t-fee").textContent = m ? TRADE.feeRate + " · " + usd(m * lev * parseFloat(TRADE.feeRate) / 100) : TRADE.feeRate;
     const go = $("t-go");
     const on = state.addr && TRADE.ready(state.addr);

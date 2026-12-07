@@ -24,13 +24,13 @@ window.APP_CONFIG = {
     name: "Elysium",
     rpcUrl: "https://rpc.elysium.kinetiq.xyz",
     explorer: "https://elyscan.live",
-    feeReceiver: "", // wallet that receives the swap fee; swaps carry no fee while empty
+    feeReceiver: "0x9a0f25965a960826c184943e88731b21438df737", // wallet that receives the swap fee; swaps carry no fee while empty
     feeBps: 2        // 2 = 0.02% of the amount received
   },
 
   hyperliquid: {
     api: "https://api.hyperliquid.xyz/info",
-    builderAddress: "", // wallet that receives the 0.02% fee; orders carry no fee while empty
+    builderAddress: "0x9a0f25965a960826c184943e88731b21438df737", // wallet that receives the 0.02% fee; orders carry no fee while empty
     builderFeeTenthsBp: 20 // 20 = 0.02% per trade
   },
 

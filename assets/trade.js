@@ -65,7 +65,11 @@ window.TRADE = (() => {
   // ---------- agent key storage ----------
   const keyName = user => "agent-" + user.toLowerCase();
   const getAgent = user => { try { return JSON.parse(localStorage.getItem(keyName(user))); } catch (e) { return null; } };
-  const ready = user => { const a = getAgent(user); return !!(a && a.pk && (!BUILDER || a.fee === FEE_RATE + BUILDER)); };
+  // fee: FEE_RATE+BUILDER once the user approved the builder fee; "off:<time>" if Hyperliquid refused it
+  // (for example before the fee wallet is funded). Then orders go without a fee and we ask again a day later.
+  const feeOn = a => !!(BUILDER && a && a.fee === FEE_RATE + BUILDER);
+  const feeSkipped = a => !!(a && typeof a.fee === "string" && a.fee.startsWith("off:") && Date.now() - +a.fee.slice(4) < 864e5);
+  const ready = user => { const a = getAgent(user); return !!(a && a.pk && (!BUILDER || feeOn(a) || feeSkipped(a))); };
 
   async function post(body) {
     const r = await fetch(EXCHANGE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -104,12 +108,19 @@ window.TRADE = (() => {
         "HyperliquidTransaction:ApproveAgent");
       localStorage.setItem(keyName(user), JSON.stringify({ pk, addr, ok: true, fee: "" }));
     }
+    let fee = "";
     if (BUILDER) {
-      await userSign(eth, user, { type: "approveBuilderFee", maxFeeRate: FEE_RATE, builder: BUILDER, nonce: Date.now() },
-        [{ name: "hyperliquidChain", type: "string" }, { name: "maxFeeRate", type: "string" }, { name: "builder", type: "address" }, { name: "nonce", type: "uint64" }],
-        "HyperliquidTransaction:ApproveBuilderFee");
+      try {
+        await userSign(eth, user, { type: "approveBuilderFee", maxFeeRate: FEE_RATE, builder: BUILDER, nonce: Date.now() },
+          [{ name: "hyperliquidChain", type: "string" }, { name: "maxFeeRate", type: "string" }, { name: "builder", type: "address" }, { name: "nonce", type: "uint64" }],
+          "HyperliquidTransaction:ApproveBuilderFee");
+        fee = FEE_RATE + BUILDER;
+      } catch (e) {
+        if (e && (e.code === 4001 || /rejected|denied/i.test(e.message || ""))) throw e;
+        fee = "off:" + Date.now();
+      }
     }
-    localStorage.setItem(keyName(user), JSON.stringify({ pk, addr, ok: true, fee: BUILDER ? FEE_RATE + BUILDER : "" }));
+    localStorage.setItem(keyName(user), JSON.stringify({ pk, addr, ok: true, fee }));
   }
 
   // ---------- L1 actions (signed by the agent key) ----------
@@ -142,7 +153,7 @@ window.TRADE = (() => {
   const setLeverage = (user, asset, leverage, isCross = true) =>
     l1(user, { type: "updateLeverage", asset, isCross, leverage: Math.max(1, Math.round(leverage)) });
 
-  const withBuilder = action => { if (BUILDER && FEE > 0) action.builder = { b: BUILDER, f: FEE }; return action; };
+  const withBuilder = (action, user) => { if (FEE > 0 && feeOn(getAgent(user))) action.builder = { b: BUILDER, f: FEE }; return action; };
   const firstErr = res => {
     const sts = (res && res.data && res.data.statuses) || [];
     const bad = sts.find(x => x && x.error);
@@ -165,7 +176,7 @@ window.TRADE = (() => {
     };
     if (tp) trig(tp, "tp");
     if (sl) trig(sl, "sl");
-    const action = withBuilder({ type: "order", orders, grouping: orders.length > 1 ? "normalTpsl" : "na" });
+    const action = withBuilder({ type: "order", orders, grouping: orders.length > 1 ? "normalTpsl" : "na" }, user);
     return firstErr(await l1(user, action))[0];
   }
 
@@ -199,8 +210,8 @@ window.TRADE = (() => {
       orders: [{ a: asset, b: isBuy, p: wire(px), s: wire(size), r: reduceOnly, t: { limit: { tif: "Ioc" } } }],
       grouping: "na"
     };
-    return firstErr(await l1(user, withBuilder(action)))[0];
+    return firstErr(await l1(user, withBuilder(action, user)))[0];
   }
 
-  return { lib: ethersLib, ready, enable, setLeverage, market, place, cancel, transfer, vault, pack, wire, roundPx, roundSz, builder: BUILDER, feeRate: FEE_RATE, _l1: l1 };
+  return { lib: ethersLib, charging: user => feeOn(getAgent(user)), ready, enable, setLeverage, market, place, cancel, transfer, vault, pack, wire, roundPx, roundSz, builder: BUILDER, feeRate: FEE_RATE, _l1: l1 };
 })();
