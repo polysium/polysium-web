@@ -177,6 +177,13 @@ window.TRADE = (() => {
       "HyperliquidTransaction:UsdClassTransfer");
   }
 
+  // Deposit to or withdraw from a Hyperliquid vault. usd is in USDC; sent in micro-USDC.
+  async function vault(user, vaultAddress, isDeposit, usd) {
+    const micro = Math.floor(usd * 1e6);
+    if (!(micro > 0)) throw new Error("Enter an amount.");
+    return l1(user, { type: "vaultTransfer", vaultAddress: vaultAddress.toLowerCase(), isDeposit, usd: micro });
+  }
+
   async function cancel(user, list) { // list: [{a, o}]
     if (!list.length) return [];
     return firstErr(await l1(user, { type: "cancel", cancels: list.map(x => ({ a: x.a, o: x.o })) }));
@@ -195,5 +202,5 @@ window.TRADE = (() => {
     return firstErr(await l1(user, withBuilder(action)))[0];
   }
 
-  return { ready, enable, setLeverage, market, place, cancel, transfer, pack, wire, roundPx, roundSz, builder: BUILDER, feeRate: FEE_RATE, _l1: l1 };
+  return { ready, enable, setLeverage, market, place, cancel, transfer, vault, pack, wire, roundPx, roundSz, builder: BUILDER, feeRate: FEE_RATE, _l1: l1 };
 })();

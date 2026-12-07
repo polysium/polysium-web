@@ -70,6 +70,11 @@ label.f input{width:100%}
 .tpsl small.up{color:var(--up)}.tpsl small.down{color:var(--down)}
 #acct-tabs button span{color:var(--muted);font-weight:500}
 .docs-link{margin-left:auto;color:var(--muted);text-decoration:none;font-size:14px;font-weight:500}.docs-link:hover{color:var(--ink)}
+.vd{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media(max-width:900px){.vd{grid-template-columns:1fr}}
+.vt-name{display:block;max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.vt-spark svg{display:block;margin-left:auto}
+#vd-msg.err{color:var(--down)}#vd-msg.ok{color:var(--up)}
 #s-custom{width:100%;font-size:13px}
 #s-msg.err{color:var(--down)}#s-msg.ok{color:var(--up)}
 #t-msg.err{color:var(--down)}#t-msg.ok{color:var(--up)}
@@ -357,11 +362,69 @@ dialog .btn{margin-top:8px}
 
   <!-- VAULTS -->
   <section class="view" id="view-vaults" aria-label="Vaults">
-    <div class="card">
-      <div class="empty" style="padding:72px 20px">
-        <span class="tag soon">Soon</span>
-        <h3 style="font-size:24px">Vaults trade the HyperCore order book</h3>
-        <p style="max-width:520px">On-chain strategy vaults on Elysium. Strategy vaults on Elysium that trade the HyperCore order book directly. Deposits open with a small cap that grows as each vault proves itself.</p>
+    <div id="vt-list">
+      <div class="card">
+        <div class="card-h">
+          <h2 style="margin-right:auto">Vaults</h2>
+          <div class="seg" role="group" aria-label="Show">
+            <button type="button" data-vtab="all" aria-pressed="true">All vaults</button>
+            <button type="button" data-vtab="mine" aria-pressed="false">Your deposits <span id="vt-mine-n" class="muted"></span></button>
+          </div>
+          <div class="seg" role="group" aria-label="Sort by">
+            <button type="button" data-vsort="tvl" aria-pressed="true">TVL</button>
+            <button type="button" data-vsort="apr" aria-pressed="false">APR</button>
+            <button type="button" data-vsort="pnl30" aria-pressed="false">30d PnL</button>
+          </div>
+          <input id="vt-search" type="search" placeholder="Search" aria-label="Search vaults" style="width:min(200px,100%)">
+        </div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Vault</th><th class="r" id="vt-you-h" hidden>Your deposit</th><th class="r">TVL</th><th class="r">APR</th><th class="r">30d PnL</th><th class="r">30d</th><th class="r">Age</th></tr></thead>
+            <tbody id="vt-body"><tr><td colspan="7" class="muted">Loading vaults…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="note" style="margin-top:12px">Hyperliquid vaults with at least $10K deposited. Each vault is run by its own leader. Deposits stay in your Hyperliquid account's name.</p>
+    </div>
+
+    <div id="vt-detail" hidden>
+      <p style="margin-bottom:12px"><a href="/vaults" class="note">← All vaults</a></p>
+      <div class="vd" id="vd-body">
+        <div class="stack-gap">
+          <div class="card">
+            <div class="card-b">
+              <h2 id="vd-name" style="font-size:24px;letter-spacing:-.02em">Loading…</h2>
+              <p class="note mono" id="vd-leader" style="margin:4px 0 14px"></p>
+              <div class="mk-stats mono" id="vd-stats" style="padding:0;border:0"></div>
+            </div>
+            <div class="card-h" style="border-top:1px solid var(--line)">
+              <span class="mono" id="vd-chart-l" style="margin-right:auto;font-size:13px"></span>
+              <div class="seg" role="group" aria-label="Range">
+                <button type="button" data-vrange="week" aria-pressed="false">1W</button>
+                <button type="button" data-vrange="month" aria-pressed="true">1M</button>
+                <button type="button" data-vrange="allTime" aria-pressed="false">All</button>
+              </div>
+            </div>
+            <div id="vd-chart" style="padding:0 12px 12px"></div>
+          </div>
+          <div class="card"><div class="card-b"><h3 style="font-size:15px;margin-bottom:8px">About this vault</h3><p id="vd-desc" class="note" style="white-space:pre-line;font-size:14px"></p></div></div>
+        </div>
+        <div class="stack-gap">
+          <div class="card">
+            <div class="card-b" style="display:grid;gap:14px">
+              <div class="side" role="group" aria-label="Action">
+                <button type="button" class="long" aria-pressed="true" data-vside="deposit">Deposit</button>
+                <button type="button" class="short" aria-pressed="false" data-vside="withdraw">Withdraw</button>
+              </div>
+              <label class="f"><span class="f-h"><span>Amount (USDC)</span><button type="button" class="link" id="vd-max">Max</button></span><input id="vd-amt" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></label>
+              <div class="sum mono"><div><span id="vd-avail-l">Available to deposit</span><span id="vd-avail">–</span></div></div>
+              <button class="btn btn-primary" type="button" id="vd-go">Connect wallet</button>
+              <p class="note" id="vd-msg" role="status" aria-live="polite" hidden></p>
+              <p class="note" id="vd-note"></p>
+            </div>
+          </div>
+          <div class="card"><div class="card-b"><h3 style="font-size:15px;margin-bottom:10px">Your position</h3><div id="vd-you"></div></div></div>
+        </div>
       </div>
     </div>
   </section>

@@ -30,6 +30,7 @@ Change `brand` in `assets/config.js` and the name in the two `<title>` tags.
 - Perps trading: market and limit orders, take profit / stop loss, open orders with cancel. Enable trading approves a Polysium agent key (trade only, cannot withdraw), then market orders go straight to Hyperliquid with no wallet pop-up
 - Builder fee: set `hyperliquid.builderAddress` in `assets/config.js`; the fee is `builderFeeTenthsBp` (20 = 0.02%). With no address, orders carry no fee
 - Wallet tracker: positions, account value and last 25 fills for any address
+- Vaults: every open Hyperliquid vault with $10K+ TVL (list served by `netlify/functions/vaults.mjs` at /api/vaults, cached 10 min), detail page, deposit and withdraw
 - Predict: live Polymarket events (Trending, Crypto, Politics, Sports, Economy) with odds, volume and end date
 
 Data sources: Hyperliquid public API, Polymarket Gamma API, GeckoTerminal public API for Elysium (free tier, ~30 requests/min per visitor IP; responses are cached 30-60s in the browser).

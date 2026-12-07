@@ -24,20 +24,22 @@
 
   // ---------- routing ----------
   const VIEWS = ["markets", "token", "spot-hl", "swap", "vaults", "perps", "perp-markets", "wallets", "predict"];
-  const MODE = { markets: "spot", token: "spot", "spot-hl": "spot", swap: "spot", vaults: "spot", perps: "perps", "perp-markets": "perps", wallets: "perps", predict: "predict" };
+  const MODE = { vault: "perps", markets: "spot", token: "spot", "spot-hl": "spot", swap: "spot", vaults: "perps", perps: "perps", "perp-markets": "perps", wallets: "perps", predict: "predict" };
   const TABS = {
-    spot: [["markets", "Elysium"], ["spot-hl", "Hyperliquid"], ["swap", "Swap"], ["vaults", "Vaults", "Soon"]],
-    perps: [["perps", "Trade"], ["perp-markets", "Markets"], ["wallets", "Wallets"]],
+    spot: [["markets", "Elysium"], ["spot-hl", "Hyperliquid"], ["swap", "Swap"]],
+    perps: [["perps", "Trade"], ["perp-markets", "Markets"], ["vaults", "Vaults"], ["wallets", "Wallets"]],
     predict: [["predict", "Markets"]]
   };
   const HOME = { spot: "markets", perps: "perps", predict: "predict" };
   // Clean URLs: /spot, /spot/hyperliquid, /swap, /vaults, /perps, /perps/markets, /wallets, /predict, /token/<pool>
   const PATH = { markets: "/spot", "spot-hl": "/spot/hyperliquid", swap: "/swap", vaults: "/vaults", perps: "/perps", "perp-markets": "/perps/markets", wallets: "/wallets", predict: "/predict" };
-  const pathOf = v => v === "token" ? "/token/" + (state.pool || "") : PATH[v] || "/spot";
+  const pathOf = v => v === "token" ? "/token/" + (state.pool || "") : v === "vault" ? "/vaults/" + (state.vault || "") : PATH[v] || "/spot";
   function viewOf(path) {
     const p = path.replace(/\/+$/, "") || "/";
     const t = p.match(/^\/token\/(0x[0-9a-fA-F]{40,64})$/);
     if (t) { state.pool = t[1].toLowerCase(); store.set("pool", state.pool); return "token"; }
+    const vm = p.match(/^\/vaults\/(0x[0-9a-fA-F]{40})$/);
+    if (vm) { state.vault = vm[1].toLowerCase(); return "vault"; }
     return Object.keys(PATH).find(k => PATH[k] === p) || "markets";
   }
   function go(v, replace) {
@@ -67,11 +69,11 @@
   function route() {
     const v = viewOf(location.pathname);
     const mode = MODE[v];
-    if (v !== "token") store.set("last-" + mode, v);
+    if (v !== "token" && v !== "vault") store.set("last-" + mode, v);
     document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
     $("subtabs").innerHTML = TABS[mode].map(([h, n, t]) => `<a href="${PATH[h]}">${n}${t ? ` <span class="tag soon">${t}</span>` : ""}</a>`).join("");
     $("subtabs").style.display = TABS[mode].length < 2 ? "none" : "";
-    const shown = v === "perp-markets" ? "markets" : v === "spot-hl" ? "perps" : v;
+    const shown = v === "perp-markets" ? "markets" : v === "spot-hl" ? "perps" : v === "vault" ? "vaults" : v;
     if (v === "perps" || v === "spot-hl") setKind(v === "spot-hl" ? "spot" : "perp");
     VIEWS.filter(n => n !== "perp-markets" && n !== "spot-hl").forEach(n => $("view-" + n).classList.toggle("on", n === shown));
     if (shown === "markets") {
@@ -81,7 +83,8 @@
       $("mk-title").textContent = perps ? "Hyperliquid perps" : "Elysium tokens";
     }
     if (v === "predict") loadPredict();
-    const cur = v === "token" ? "markets" : v;
+    if (v === "vaults" || v === "vault") showVaults(v === "vault");
+    const cur = v === "token" ? "markets" : v === "vault" ? "vaults" : v;
     document.querySelectorAll("#subtabs a").forEach(a => {
       if (a.getAttribute("href") === PATH[cur]) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
@@ -598,6 +601,7 @@
     updateTicket();
     loadPositions();
     swapBalances(); renderSwap();
+    if (vt.det) { loadVault(); loadMine(); }
   }
   $("connect").addEventListener("click", () => {
     if (!state.addr) return connect();
@@ -888,6 +892,199 @@
   });
   DEF.forEach(addTok); renderSwapOptions();
   setInterval(() => { if (!sw.busy && $("view-swap").classList.contains("on") && parseFloat($("s-in").value) > 0 && !document.hidden) getQuote(); }, 20000);
+
+
+  // ---------- vaults (Hyperliquid) ----------
+  const vt = { rows: [], at: 0, sort: "tvl", tab: "all", mine: [], det: null, side: "deposit", range: "month", req: 0, failed: false };
+  const sparkSvg = (pts, w = 88, h = 26) => {
+    if (!pts || pts.length < 2) return "";
+    const lo = Math.min(...pts), hi = Math.max(...pts), k = hi - lo || 1;
+    const d = pts.map((v, i) => `${(i / (pts.length - 1) * w).toFixed(1)},${(h - 2 - (v - lo) / k * (h - 4)).toFixed(1)}`).join(" ");
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${d}" fill="none" stroke="var(${pts[pts.length - 1] >= pts[0] ? "--up" : "--down"})" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+  };
+  const ageOf = ms => { if (!ms) return "–"; const d = Math.floor((Date.now() - ms) / 864e5); return d < 1 ? "today" : d < 60 ? d + "d" : d < 730 ? Math.floor(d / 30) + "mo" : Math.floor(d / 365) + "y"; };
+  const pctS = x => (x >= 0 ? "+" : "") + (x * 100).toFixed(1) + "%";
+  const signUsd = x => (x >= 0 ? "+" : "-") + usd(Math.abs(x));
+
+  async function showVaults(detail) {
+    $("vt-list").hidden = detail; $("vt-detail").hidden = !detail;
+    if (!vt.rows.length || Date.now() - vt.at > 600000) {
+      try {
+        const r = await fetch("/api/vaults");
+        const j = await r.json();
+        if (!j.vaults) throw new Error(j.error);
+        vt.rows = j.vaults; vt.at = Date.now(); vt.failed = false;
+      } catch (e) { vt.failed = true; }
+    }
+    loadMine();
+    renderVaults();
+    if (detail) loadVault();
+  }
+  async function loadMine() {
+    if (!state.addr) { vt.mine = []; return; }
+    try { vt.mine = await HL.post({ type: "userVaultEquities", user: state.addr }); } catch (e) { vt.mine = []; }
+    $("vt-mine-n").textContent = vt.mine.length ? vt.mine.length : "";
+    if (vt.tab === "mine") renderVaults();
+  }
+  function renderVaults() {
+    const body = $("vt-body");
+    if (vt.failed && !vt.rows.length) { body.innerHTML = `<tr><td colspan="7" class="muted">Couldn't load vaults right now. Try again in a minute.</td></tr>`; return; }
+    if (!vt.rows.length) { body.innerHTML = `<tr><td colspan="7" class="muted">Loading vaults…</td></tr>`; return; }
+    const q = $("vt-search").value.trim().toLowerCase();
+    const mine = new Map(vt.mine.map(m => [m.vaultAddress.toLowerCase(), +m.equity]));
+    let rows = vt.rows.filter(v => (!q || v.name.toLowerCase().includes(q) || v.address.includes(q)) && (vt.tab !== "mine" || mine.has(v.address)));
+    const key = { tvl: v => v.tvl, apr: v => v.apr, pnl30: v => v.pnl30 }[vt.sort];
+    rows = rows.slice().sort((a, b) => key(b) - key(a));
+    $("vt-you-h").hidden = vt.tab !== "mine";
+    if (!rows.length) { body.innerHTML = `<tr><td colspan="7" class="muted">${vt.tab === "mine" ? (state.addr ? "You haven't deposited into a vault yet." : "Connect a wallet to see your vault deposits.") : "No vault matches your search."}</td></tr>`; return; }
+    body.innerHTML = rows.map(v => `<tr data-vault="${esc(v.address)}" style="cursor:pointer">
+      <td><b class="vt-name">${esc(v.name)}</b><span class="note mono">${esc(short(v.leader))}</span></td>
+      ${vt.tab === "mine" ? `<td class="r num"><b>${usd(mine.get(v.address) || 0)}</b></td>` : ""}
+      <td class="r num">${usd(v.tvl)}</td>
+      <td class="r num ${v.apr >= 0 ? "up" : "down"}">${pctS(v.apr)}</td>
+      <td class="r num ${v.pnl30 >= 0 ? "up" : "down"}">${signUsd(v.pnl30)}</td>
+      <td class="r vt-spark">${sparkSvg(v.spark)}</td>
+      <td class="r num muted">${ageOf(v.created)}</td></tr>`).join("");
+  }
+  $("vt-body").addEventListener("click", e => {
+    const tr = e.target.closest("tr[data-vault]");
+    if (!tr) return;
+    state.vault = tr.dataset.vault; go("vault");
+  });
+  $("vt-search").addEventListener("input", renderVaults);
+  document.querySelectorAll("[data-vsort]").forEach(b => b.addEventListener("click", () => {
+    vt.sort = b.dataset.vsort;
+    document.querySelectorAll("[data-vsort]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    renderVaults();
+  }));
+  document.querySelectorAll("[data-vtab]").forEach(b => b.addEventListener("click", () => {
+    vt.tab = b.dataset.vtab;
+    document.querySelectorAll("[data-vtab]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    renderVaults();
+  }));
+
+  // detail
+  async function loadVault() {
+    const addr = state.vault, id = ++vt.req;
+    const row = vt.rows.find(v => v.address === addr);
+    $("vd-name").textContent = row ? row.name : "Loading…";
+    $("vd-body").style.opacity = ".5";
+    try {
+      const q = { type: "vaultDetails", vaultAddress: addr };
+      if (state.addr) q.user = state.addr;
+      const [d, acct] = await Promise.all([HL.post(q), state.addr ? HL.account(state.addr).catch(() => null) : null]);
+      if (id !== vt.req) return;
+      if (acct) state.avail = +acct.state.withdrawable;
+      vt.det = { ...d, row };
+      renderVault();
+    } catch (e) {
+      if (id !== vt.req) return;
+      $("vd-name").textContent = "Couldn't load this vault";
+      $("vd-desc").textContent = "Try again in a moment.";
+    }
+    $("vd-body").style.opacity = "";
+  }
+  function vaultSeries(d) {
+    const p = (d.portfolio || []).find(x => x[0] === vt.range);
+    return p ? p[1].pnlHistory.map(([t, v]) => [t, +v]) : [];
+  }
+  function drawVaultChart(pts) {
+    const box = $("vd-chart"), W = box.clientWidth || 600, H = 180;
+    if (pts.length < 2) { box.innerHTML = `<p class="muted" style="padding:60px 0;text-align:center">Not enough history yet.</p>`; return; }
+    const ys = pts.map(p => p[1]), lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), k = hi - lo || 1;
+    const t0 = pts[0][0], t1 = pts[pts.length - 1][0] || t0 + 1;
+    const X = t => ((t - t0) / (t1 - t0 || 1)) * (W - 8) + 4, Y = v => H - 10 - ((v - lo) / k) * (H - 20);
+    const line = pts.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(" ");
+    const up = ys[ys.length - 1] >= ys[0];
+    box.innerHTML = `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Vault PnL chart">
+      <line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)" stroke-dasharray="4 4"/>
+      <polygon points="4,${Y(0)} ${line} ${X(t1)},${Y(0)}" fill="var(${up ? "--up" : "--down"})" opacity=".08"/>
+      <polyline points="${line}" fill="none" stroke="var(${up ? "--up" : "--down"})" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+  }
+  function renderVault() {
+    const d = vt.det; if (!d) return;
+    const f = d.followerState, row = d.row || {};
+    const hist = ((d.portfolio || []).find(x => x[0] === "allTime") || [0, { accountValueHistory: [] }])[1].accountValueHistory;
+    const tvl = row.tvl || (hist.length ? +hist[hist.length - 1][1] : 0);
+    $("vd-name").textContent = d.name.trim();
+    $("vd-leader").textContent = "Leader " + short(d.leader);
+    $("vd-desc").textContent = (d.description || "").trim() || "No description from the leader.";
+    $("vd-stats").innerHTML = `
+      <span>TVL<b>${usd(tvl)}</b></span>
+      <span>APR<b class="${d.apr >= 0 ? "up" : "down"}">${pctS(+d.apr || 0)}</b></span>
+      <span>30d PnL<b class="${(row.pnl30 || 0) >= 0 ? "up" : "down"}">${row.pnl30 != null ? signUsd(row.pnl30) : "–"}</b></span>
+      <span>Leader share of profit<b>${((+d.leaderCommission || 0) * 100).toFixed(0)}%</b></span>
+      <span>Age<b>${ageOf(row.created)}</b></span>`;
+    const pnl = vaultSeries(d);
+    $("vd-chart-l").textContent = "Vault PnL " + (pnl.length ? signUsd(pnl[pnl.length - 1][1] - pnl[0][1]) : "");
+    drawVaultChart(pnl);
+    $("vd-you").innerHTML = !state.addr ? `<p class="muted">Connect a wallet to see your deposit.</p>` : !f ? `<p class="muted">You have no deposit in this vault.</p>` :
+      `<div class="sum mono"><div><span>Your balance</span><span>${usd(+f.vaultEquity)}</span></div>
+        <div><span>Your PnL</span><span class="${+f.pnl >= 0 ? "up" : "down"}">${signUsd(+f.pnl)}</span></div>
+        <div><span>All-time PnL</span><span class="${+f.allTimePnl >= 0 ? "up" : "down"}">${signUsd(+f.allTimePnl)}</span></div>
+        ${f.lockupUntil && f.lockupUntil > Date.now() ? `<div><span>Withdrawals unlock</span><span>${new Date(f.lockupUntil).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span></div>` : ""}</div>`;
+    const hlp = /^hyperliquidity provider/i.test(d.name);
+    $("vd-note").textContent = `This vault is run by its leader, not Polysium. Deposits are locked for ${hlp ? "4 days" : "1 day"}. ${hlp ? "" : `The leader keeps ${((+d.leaderCommission || 0) * 100).toFixed(0)}% of the profit you make. `}Past returns don't guarantee future ones.`;
+    renderVaultTicket();
+  }
+  function renderVaultTicket() {
+    const d = vt.det; if (!d) return;
+    const dep = vt.side === "deposit";
+    const avail = dep ? state.avail : +d.maxWithdrawable || 0;
+    $("vd-avail").textContent = !state.addr ? "–" : avail == null ? "–" : usd(avail);
+    $("vd-avail-l").textContent = dep ? "Available to deposit" : "Available to withdraw";
+    const go = $("vd-go"), on = state.addr && TRADE.ready(state.addr);
+    const amt = parseFloat($("vd-amt").value) || 0;
+    let label = dep ? "Deposit" : "Withdraw", dis = false;
+    if (vt.busy) { label = vt.busy; dis = true; }
+    else if (!state.addr) label = "Connect wallet";
+    else if (!on) label = "Enable trading";
+    else if (dep && d.allowDeposits === false) { label = "Not taking deposits"; dis = true; }
+    else if (!amt) { label = "Enter an amount"; dis = true; }
+    go.textContent = label; go.disabled = dis;
+  }
+  function vmsg(t, kind) { const el = $("vd-msg"); el.hidden = !t; el.textContent = t || ""; el.className = "note" + (kind ? " " + kind : ""); }
+  document.querySelectorAll("[data-vside]").forEach(b => b.addEventListener("click", () => {
+    vt.side = b.dataset.vside;
+    document.querySelectorAll("[data-vside]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("vd-amt").value = ""; vmsg(""); renderVaultTicket();
+  }));
+  document.querySelectorAll("[data-vrange]").forEach(b => b.addEventListener("click", () => {
+    vt.range = b.dataset.vrange;
+    document.querySelectorAll("[data-vrange]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    renderVault();
+  }));
+  $("vd-amt").addEventListener("input", renderVaultTicket);
+  $("vd-max").addEventListener("click", e => {
+    e.preventDefault();
+    const d = vt.det; if (!d || !state.addr) return;
+    const v = vt.side === "deposit" ? state.avail || 0 : +d.maxWithdrawable || 0;
+    $("vd-amt").value = v > 0 ? Math.floor(v * 100) / 100 : ""; renderVaultTicket();
+  });
+  $("vd-go").addEventListener("click", async () => {
+    const d = vt.det;
+    if (!d || vt.busy) return;
+    if (!state.addr) return connect();
+    if (!TRADE.ready(state.addr)) {
+      vmsg("Approve in your wallet. This key can trade and move funds between your Hyperliquid account and vaults, never withdraw.");
+      vt.busy = "Waiting for wallet…"; renderVaultTicket();
+      try { await TRADE.enable(window.ethereum, state.addr); vmsg("Trading enabled on this device.", "ok"); }
+      catch (e) { vmsg(niceErr(e), "err"); }
+      vt.busy = null; renderVaultTicket(); updateTicket(); return;
+    }
+    const dep = vt.side === "deposit", amt = parseFloat($("vd-amt").value) || 0;
+    if (dep && amt < 5) return vmsg("The minimum deposit is $5.", "err");
+    const max = dep ? state.avail : +d.maxWithdrawable;
+    if (max != null && amt > max + 0.005) return vmsg(`You can ${dep ? "deposit" : "withdraw"} up to ${usd(max)}.`, "err");
+    vt.busy = dep ? "Depositing…" : "Withdrawing…"; renderVaultTicket(); vmsg("");
+    try {
+      await TRADE.vault(state.addr, d.vaultAddress, dep, Math.min(amt, max != null ? max : amt));
+      vmsg(dep ? `Deposited ${usd(amt)} into ${d.name}.` : `Withdrew ${usd(amt)} from ${d.name}. It's back in your Hyperliquid account.`, "ok");
+      $("vd-amt").value = "";
+      setTimeout(() => { loadVault(); loadMine(); }, 1200);
+    } catch (e) { vmsg(niceErr(e), "err"); }
+    vt.busy = null; renderVaultTicket();
+  });
 
   // ---------- boot ----------
   async function boot() {

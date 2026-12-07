@@ -51,7 +51,7 @@ main{min-width:0}
   <a class="btn btn-primary" href="/spot">Launch App</a>
 </header>
 <div class="layout">
-  <nav class="toc" aria-label="On this page"><a href="#overview">Overview</a><a href="#start">Getting started</a><a href="#spot">Spot</a><a href="#perps">Perps</a><a href="#predict">Predict</a><a href="#tracker">Wallet tracker</a><a href="#fees">Fees</a><a href="#security">Security</a><a href="#token">Token</a><a href="#soon">Coming soon</a><a href="#faq">FAQ</a></nav>
+  <nav class="toc" aria-label="On this page"><a href="#overview">Overview</a><a href="#start">Getting started</a><a href="#spot">Spot</a><a href="#perps">Perps</a><a href="#predict">Predict</a><a href="#vaults">Vaults</a><a href="#tracker">Wallet tracker</a><a href="#fees">Fees</a><a href="#security">Security</a><a href="#token">Token</a><a href="#soon">Coming soon</a><a href="#faq">FAQ</a></nav>
   <main>
 <section id="overview">
   <h1>Polysium docs</h1>
@@ -129,6 +129,18 @@ main{min-width:0}
   <p>Press <b>Open</b> to trade that market on Polymarket. Trading prediction markets inside Polysium is coming soon.</p>
 </section>
 
+<section id="vaults">
+  <h2>Vaults</h2>
+  <p>Under <b>Perps → Vaults</b> you'll find every open Hyperliquid vault with at least $10K deposited. A vault is a trading account run by a leader. When you deposit, you own a share of it and your balance moves with its results.</p>
+  <ul>
+    <li>Sort by <b>TVL</b>, <b>APR</b> or <b>30d PnL</b>, and open any vault for its chart, description and your position.</li>
+    <li>Deposits come from your Hyperliquid perps balance and go back there when you withdraw. The minimum deposit is $5.</li>
+    <li>Deposits are locked for 4 days in HLP and 1 day in other vaults. Leaders keep a share of the profit they make for you, usually 10%. HLP takes none.</li>
+    <li><b>Your deposits</b> shows every vault you are in.</li>
+  </ul>
+  <div class="warn">Vaults are run by their leaders, not by Polysium. A vault can lose money, and past returns don't guarantee future ones.</div>
+</section>
+
 <section id="tracker">
   <h2>Wallet tracker</h2>
   <p>Paste any address under <b>Perps → Wallets</b> to see its Hyperliquid account value, open positions and latest fills. Addresses you track are saved in your browser so you can check them again later.</p>
@@ -152,7 +164,7 @@ main{min-width:0}
   <h2>Security</h2>
   <ul>
     <li><b>Your keys, your funds.</b> Polysium has no custody. Funds stay in your wallet or your Hyperliquid account.</li>
-    <li><b>The trading key can't withdraw.</b> Enable trading creates a key in your browser that Hyperliquid only lets place and cancel orders. Withdrawals and transfers always need your own wallet.</li>
+    <li><b>The trading key can't withdraw.</b> Enable trading creates a key in your browser that can place and cancel orders and move funds between your Hyperliquid account and vaults. It can never send funds out of your account. Withdrawals always need your own wallet.</li>
     <li><b>Revoke any time.</b> On Hyperliquid, open <b>More → API</b> and remove the Polysium key. Clearing this site's data in your browser also deletes it.</li>
     <li><b>Exact approvals.</b> Swaps approve only the amount you are swapping. The approval goes to the KyberSwap router on Elysium, <span class="mono">0x6131…37b5</span>.</li>
     <li><b>No seed phrases.</b> Polysium will never ask for your seed phrase or private key. Anyone who does is not us.</li>
@@ -169,7 +181,7 @@ main{min-width:0}
   <h2>Coming soon</h2>
   <ul>
     <li><b>Copy-trade.</b> Follow a wallet with your own limits per trade and per day.</li>
-    <li><b>Vaults.</b> Deposit into managed strategies.</li>
+    <li><b>Polysium vaults on Elysium.</b> Our own strategies, built once HyperCore connects to Elysium.</li>
     <li><b>Predict trading.</b> Trade Polymarket odds without leaving Polysium.</li>
     <li><b>Mobile apps</b> for iOS and Android.</li>
     <li><b>HyperCore on Elysium.</b> Perps from Elysium as soon as the connection opens.</li>
