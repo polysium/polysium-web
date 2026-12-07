@@ -71,7 +71,7 @@ main{min-width:0}
   <h3>2. Fund the right place</h3>
   <ul>
     <li><b>For Elysium swaps:</b> hold tokens on the Elysium network, plus a little HYPE for gas. Polysium adds the Elysium network to your wallet the first time you swap.</li>
-    <li><b>For perps and Hyperliquid spot:</b> deposit USDC to your Hyperliquid account at <a href="https://app.hyperliquid.xyz" target="_blank" rel="noopener">app.hyperliquid.xyz</a>. Polysium trades from that same account.</li>
+    <li><b>For perps and Hyperliquid spot:</b> press <b>Deposit</b> next to Available in the order panel. Send USDC from HyperEVM or Arbitrum (at least 5 USDC), or HYPE from HyperEVM once your account exists. Your Hyperliquid account is created with your first deposit and Polysium trades from it.</li>
   </ul>
   <h3>3. Enable trading (perps and Hyperliquid spot only)</h3>
   <p>Press <b>Enable trading</b> once and sign in your wallet. After that, orders go through instantly without a wallet pop-up. See <a href="#security">Security</a> for what this signature allows.</p>
@@ -135,7 +135,7 @@ main{min-width:0}
   <p>Every order is signed in your own wallet and sent straight from your browser to Polymarket's order book. Trades settle on Polygon into your own Polymarket account.</p>
   <h3>Your account and cash</h3>
   <p>If you already use Polymarket with the same wallet, Polysium finds your account automatically, with the same cash and positions. Trading cash is USD on Polygon.</p>
-  <p>To add funds, open <b>Portfolio → Deposit</b>. You get personal deposit addresses for EVM chains (Ethereum, Base, Arbitrum, Polygon and more), Solana, Bitcoin and Tron. Deposits arrive as cash in a few minutes.</p>
+  <p>To add funds, open <b>Portfolio → Deposit</b> and press <b>Deposit from this wallet</b> to send USDC from HyperEVM, Arbitrum, Polygon or Base, or HYPE from HyperEVM, in one step. You also get personal deposit addresses for EVM chains, Solana, Bitcoin and Tron if you'd rather send from somewhere else. Deposits of $3 or more arrive as cash in a few minutes.</p>
   <p>Open positions and orders are in <b>Portfolio</b>, where you can sell a position or cancel an order. Winning shares pay out to your cash after the market resolves.</p>
   <p class="warn">Prediction markets aren't available in every country. If yours is restricted, you can still browse markets, but trading stays off.</p>
 </section>
@@ -218,8 +218,8 @@ main{min-width:0}
 
 <section id="faq">
   <h2>FAQ</h2>
-  <details><summary>Do I need a Hyperliquid account?</summary><p>For perps and Hyperliquid spot, yes. Deposit USDC at app.hyperliquid.xyz with the same wallet you connect here. Elysium swaps don't need one.</p></details>
-  <details><summary>Why does my order say "Deposit USDC first"?</summary><p>Hyperliquid doesn't know your wallet yet. Make a first deposit on Hyperliquid, then press Enable trading again.</p></details>
+  <details><summary>Do I need a Hyperliquid account?</summary><p>For perps and Hyperliquid spot, yes, but you don't have to open one anywhere else. Your first deposit from the order panel creates it. Elysium swaps don't need one.</p></details>
+  <details><summary>Why does my order ask me to deposit first?</summary><p>Hyperliquid doesn't know your wallet yet. Press Deposit next to Available, send at least 5 USDC, then press Enable trading again once it arrives.</p></details>
   <details><summary>I switched browsers and have to enable trading again. Is that normal?</summary><p>Yes. The trading key lives in one browser only. Each new browser or device gets its own key.</p></details>
   <details><summary>My swap failed. Did I lose money?</summary><p>No. If the price moves past your slippage, the swap cancels and your tokens stay in your wallet. You only pay the gas for the attempt.</p></details>
   <details><summary>Can I use Polysium on my phone?</summary><p>Yes. Open polysium.com in your wallet app's built-in browser. Native iOS and Android apps are coming.</p></details>

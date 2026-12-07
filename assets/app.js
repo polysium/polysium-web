@@ -375,11 +375,11 @@
     const el = $("t-msg");
     el.hidden = !text; el.textContent = text || ""; el.className = "note" + (kind ? " " + kind : "");
   }
-  const DEPOSIT = "Deposit USDC to your Hyperliquid account first at app.hyperliquid.xyz, then try again.";
+  const DEPOSIT = "Your Hyperliquid account has no funds yet. Deposit first, then try again.";
   function niceErr(e) {
     const t = (e && (e.message || e.toString())) || "";
     if (/user (rejected|denied)|rejected|denied|4001/i.test(t)) return "Cancelled in your wallet. Nothing was sent.";
-    if (/Must deposit/i.test(t)) return DEPOSIT;
+    if (/Must deposit/i.test(t)) { setTimeout(() => FUND.hyperliquid(refreshAcct), 300); return DEPOSIT; }
     if (/does not exist/i.test(t)) return "Your trading key is no longer approved. Press Enable trading again.";
     if (/Insufficient margin|insufficient/i.test(t)) return "Not enough available margin for this order.";
     if (/minimum value|\$10/i.test(t)) return "Orders must be worth at least $10.";
@@ -468,6 +468,7 @@
     $("t-size").value = v > 0 ? Math.floor(v * 100) / 100 : "";
     updateTicket();
   });
+  $("t-dep").addEventListener("click", e => { e.preventDefault(); FUND.hyperliquid(refreshAcct); });
   $("t-move").addEventListener("click", async () => {
     const need = Math.min((parseFloat($("t-size").value) || 0) - balOf("USDC"), state.avail || 0);
     if (!(need > 0)) return;
@@ -592,6 +593,8 @@
       }).join("") + `</tbody></table>`;
   }
 
+  // Deposits take about a minute to reach Hyperliquid: check a few times.
+  const refreshAcct = () => [20e3, 60e3, 120e3].forEach(t => setTimeout(() => { if (state.addr) loadPositions().then(updateTicket).catch(() => {}); }, t));
   async function loadPositions() {
     const out = $("pos-body");
     if (!state.addr) { state.avail = null; out.innerHTML = `<div class="empty"><p>Connect a wallet to see your Hyperliquid positions.</p></div>`; $("pos-note").textContent = ""; return; }
@@ -1051,6 +1054,7 @@
   });
 
   // ---------- boot ----------
+  FUND.init({ esc, say, connect, addr: () => state.addr });
   STAKE.init({ $, esc, connect, addr: () => state.addr, nav: p => { if (location.pathname !== p) history.pushState(null, "", p); route(); } });
   PREDICT.init({ $, esc, usd, short, say, connect, addr: () => state.addr, nav: p => { if (location.pathname !== p) history.pushState(null, "", p); route(); window.scrollTo(0, 0); } });
   async function boot() {

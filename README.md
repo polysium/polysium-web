@@ -13,6 +13,7 @@ Static site, no build step. Upload the whole folder to any static host
 - `assets/predict.js` Predict screens (market list, event page with chart, order book and ticket, portfolio)
 - `netlify/functions/pm-sign.mjs` builder signature for gas-free account setup through Polymarket's relayer (off until POLY_BUILDER_API_KEY / POLY_BUILDER_SECRET / POLY_BUILDER_PASSPHRASE are set in Netlify)
 - `assets/swap.js` Elysium swap routing and execution
+- `assets/fund.js` one-click deposits from the connected wallet: Hyperliquid (USDC from HyperEVM via CoreDepositWallet, USDC from Arbitrum via Bridge2, HYPE from HyperEVM) and Polymarket (USDC/HYPE to the account's bridge address)
 - `assets/stake.js` Stake page: pool list, per-pool stake/unstake/claim, owner tools; `assets/stake-code.js` holds the factory bytecode, loaded only to deploy
 - `contracts/PolysiumStakingFactory.sol` creates one staking pool per token (HYPE or any ERC-20) and lists them for the site
 - `contracts/PolysiumStaking.sol` one pool: stake its token, earn several rewards at once (Synthetix StakingRewards model). The owner adds, funds and stops rewards and can pause new stakes, but can never touch staked tokens or earned rewards. Tests: `cd contracts && npm install && npm test`

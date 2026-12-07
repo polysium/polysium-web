@@ -78,6 +78,7 @@ label.f input{width:100%}
 #vd-msg.err{color:var(--down)}#vd-msg.ok{color:var(--up)}
 #s-custom{width:100%;font-size:13px}
 #s-msg.err{color:var(--down)}#s-msg.ok{color:var(--up)}
+#fd-msg.err{color:var(--down)}#fd-msg.ok{color:var(--up)}
 #sk-msg.err,#sk-omsg.err,#sk-d-msg.err,#sk-c-msg.err{color:var(--down)}#sk-msg.ok,#sk-omsg.ok,#sk-d-msg.ok,#sk-c-msg.ok{color:var(--up)}
 .sk-pools tr[aria-current] td{background:var(--panel2)}
 #t-msg.err{color:var(--down)}#t-msg.ok{color:var(--up)}
@@ -462,7 +463,7 @@ dialog .btn{margin-top:8px}
             <div><span id="t-pos-l">Position size</span><span id="t-pos">–</span></div>
             <div><span id="t-coin-l">Size in coin</span><span id="t-coin">–</span></div>
             <div><span id="t-px-l">Mark price</span><span id="t-px">–</span></div>
-            <div><span>Available</span><span id="t-avail">–</span></div>
+            <div><span>Available <button type="button" class="link" id="t-dep">Deposit</button></span><span id="t-avail">–</span></div>
             <div id="t-fee-row" hidden><span>Polysium fee</span><span id="t-fee">–</span></div>
           </div>
           <button class="btn btn-primary" type="button" id="t-go">Connect wallet</button>
@@ -677,6 +678,19 @@ dialog .btn{margin-top:8px}
   </section>
 </main>
 
+<dialog id="fd" aria-labelledby="fd-title">
+  <div style="display:flex;align-items:start;gap:12px"><h3 id="fd-title" style="margin-right:auto">Deposit</h3><button type="button" class="link" id="fd-x" aria-label="Close">Close</button></div>
+  <p id="fd-sub" style="font-size:14px"></p>
+  <div style="display:grid;gap:12px">
+    <label class="f"><span class="f-h"><span>From</span></span><select id="fd-src" aria-label="Deposit from"></select></label>
+    <label class="f"><span class="f-h"><span id="fd-unit">Amount</span><button type="button" class="link" id="fd-max">Max</button></span><input id="fd-amt" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></label>
+    <div class="sum mono" style="font-size:13px"><div><span>In your wallet</span><span id="fd-bal">–</span></div></div>
+    <p class="note" id="fd-lands" style="margin:0"></p>
+    <button class="btn btn-primary" type="button" id="fd-go">Deposit</button>
+    <p class="note" id="fd-msg" role="status" aria-live="polite" hidden style="margin:0"></p>
+  </div>
+</dialog>
+
 <dialog id="dlg">
   <h3 id="dlg-t"></h3>
   <p id="dlg-p"></p>
@@ -690,6 +704,7 @@ dialog .btn{margin-top:8px}
 <script src="/assets/poly.js"></script>
 <script src="/assets/predict.js"></script>
 <script src="/assets/stake.js"></script>
+<script src="/assets/fund.js"></script>
 <script src="/assets/app.js"></script>
 </body>
 </html>

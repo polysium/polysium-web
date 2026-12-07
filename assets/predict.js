@@ -400,7 +400,9 @@ window.PREDICT = (() => {
     try {
       const d = await POLY.depositAddresses(P.acct.wallet);
       const rows = [["EVM chains", d.evm, "USDC, USDT, ETH and more from Ethereum, Base, Arbitrum, Polygon, BNB Chain and other EVM networks"], ["Solana", d.svm, "USDC, SOL"], ["Bitcoin", d.btc, "BTC"], ["Tron", d.tron, "USDT"]].filter(r => r[1]);
-      b.innerHTML = `<div class="dep">${rows.map(([n, v, t]) => `<div class="dep-row"><b>${n}</b><span><code>${esc(v)}</code><br><span class="note">${t}</span></span><button type="button" class="btn-x" data-copy="${esc(v)}">Copy</button></div>`).join("")}</div>
+      b.innerHTML = `<button type="button" class="btn btn-primary" data-fund="${esc(d.evm)}" style="width:100%;margin-bottom:14px">Deposit from this wallet</button>
+        <p class="note" style="margin-bottom:10px">Or send from anywhere to your own deposit address:</p>
+        <div class="dep">${rows.map(([n, v, t]) => `<div class="dep-row"><b>${n}</b><span><code>${esc(v)}</code><br><span class="note">${t}</span></span><button type="button" class="btn-x" data-copy="${esc(v)}">Copy</button></div>`).join("")}</div>
         <p class="note" style="margin-top:12px">Send from the matching network only. Deposits are converted to USD cash in your Polymarket account, usually within a few minutes. Small deposits under about $3 may not be processed.</p>`;
     } catch (e) { b.innerHTML = `<p class="down">${esc(e.message)}</p>`; }
   }
@@ -467,6 +469,8 @@ window.PREDICT = (() => {
     }));
     $("pt-go").addEventListener("click", act);
     document.addEventListener("click", e => {
+      const fb = e.target.closest("[data-fund]");
+      if (fb) return FUND.polymarket(fb.dataset.fund, () => [30e3, 90e3, 180e3].forEach(t => setTimeout(() => { if (h.addr()) refreshAcct(); }, t)));
       if (e.target.closest("[data-deposit]")) { if (!$("view-pport").classList.contains("on")) h.nav("/predict/portfolio"); setTimeout(openDeposit, 30); }
       else if (e.target.closest("[data-withdraw]")) openWithdraw();
       else if (e.target.closest("[data-setup]")) setupFromPort();
