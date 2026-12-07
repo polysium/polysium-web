@@ -8,6 +8,8 @@ Static site, no build step. Upload the whole folder to any static host
 - `app.html` trading app with three modes: Spot (Elysium tokens, Swap, Vaults), Perps (Trade, Markets, Wallets), Predict (Polymarket)
 - `assets/config.js` brand name, links, token contract, Elysium and Hyperliquid settings
 - `assets/hl.js` data feeds (Hyperliquid, GeckoTerminal, Polymarket) + chart
+- `assets/trade.js` Hyperliquid order signing (agent key, builder fee)
+- `assets/vendor/ethers.umd.min.js` ethers v6, loaded only when trading
 - `assets/app.js` app logic
 - `assets/style.css` shared styles
 - `assets/snapshot.js` real data snapshot, shown only if the live feeds are unreachable
@@ -22,7 +24,9 @@ Change `brand` in `assets/config.js` and the name in the two `<title>` tags.
 - Live Hyperliquid perps markets: price, 24h change, volume, open interest, funding
 - Candle chart (15m, 1h, 4h, 1D)
 - Connect wallet (Rabby, MetaMask, any injected EVM wallet)
-- Your Hyperliquid positions after connecting
+- Your Hyperliquid positions after connecting, with one-click Close
+- Perps trading: Enable trading approves a Polysium agent key (trade only, cannot withdraw), then market orders go straight to Hyperliquid with no wallet pop-up
+- Builder fee: set `hyperliquid.builderAddress` in `assets/config.js`; the fee is `builderFeeTenthsBp` (20 = 0.02%). With no address, orders carry no fee
 - Wallet tracker: positions, account value and last 25 fills for any address
 - Predict: live Polymarket events (Trending, Crypto, Politics, Sports, Economy) with odds, volume and end date
 
@@ -31,7 +35,7 @@ Data sources: Hyperliquid public API, Polymarket Gamma API, GeckoTerminal public
 If the Hyperliquid API can't be reached, pages fall back to sample data and say so.
 
 ## Next integrations
-1. Enable Trading: approve a Hyperliquid agent wallet, then sign orders with it (+ builder code)
+1. Limit orders, TP/SL and open-order list for perps
 2. Elysium network: chain ID 99901 and RPC confirmed; add `explorer` when picked
 3. Swap router contract on Elysium, then quotes in the Swap tab
 4. Indexer for Elysium tokens, token terminal and leaderboard

@@ -305,17 +305,82 @@
     $("t-px").textContent = r ? price(r.px) : "–";
     $("t-pos").textContent = m ? usd(m * lev) : "–";
     $("t-coin").textContent = m && r ? (m * lev / r.px).toPrecision(5) + " " + r.coin : "–";
+    $("t-avail").textContent = state.avail == null ? "–" : usd(state.avail);
+    $("t-fee-row").style.display = TRADE.builder ? "" : "none";
+    $("t-fee").textContent = m ? TRADE.feeRate + " · " + usd(m * lev * parseFloat(TRADE.feeRate) / 100) : TRADE.feeRate;
     const go = $("t-go");
-    go.textContent = !state.addr ? "Connect wallet" : "Enable trading";
+    const on = state.addr && TRADE.ready(state.addr);
+    go.disabled = !!state.busy;
+    go.textContent = state.busy ? state.busy : !state.addr ? "Connect wallet" : !on ? "Enable trading" : (state.side === "long" ? "Long " : "Short ") + (r ? r.coin : "");
     go.style.background = state.addr ? (state.side === "long" ? "var(--up)" : "var(--down)") : "";
     go.style.color = state.addr ? "#fff" : "";
   }
   $("t-size").addEventListener("input", updateTicket);
   $("t-lev").addEventListener("input", updateTicket);
-  $("t-go").addEventListener("click", () => {
+  function msg(text, kind) {
+    const el = $("t-msg");
+    el.hidden = !text; el.textContent = text || ""; el.className = "note" + (kind ? " " + kind : "");
+  }
+  const DEPOSIT = "Deposit USDC to your Hyperliquid account first at app.hyperliquid.xyz, then try again.";
+  function niceErr(e) {
+    const t = (e && (e.message || e.toString())) || "";
+    if (/user (rejected|denied)|rejected|denied|4001/i.test(t)) return "Cancelled in your wallet. Nothing was sent.";
+    if (/Must deposit/i.test(t)) return DEPOSIT;
+    if (/does not exist/i.test(t)) return "Your trading key is no longer approved. Press Enable trading again.";
+    if (/Insufficient margin|insufficient/i.test(t)) return "Not enough available margin for this order.";
+    if (/minimum value|\$10/i.test(t)) return "Orders must be worth at least $10.";
+    return t.length > 160 ? t.slice(0, 160) + "…" : t || "Something went wrong. Try again.";
+  }
+  async function busy(label, fn) {
+    state.busy = label; updateTicket();
+    try { return await fn(); } finally { state.busy = null; updateTicket(); }
+  }
+  async function enableTrading() {
+    msg("Approve in your wallet. This key can open and close positions, never withdraw.");
+    try {
+      await busy("Waiting for wallet…", () => TRADE.enable(window.ethereum, state.addr));
+      msg("Trading enabled on this device.", "ok");
+    } catch (e) { msg(niceErr(e), "err"); }
+  }
+  $("t-go").addEventListener("click", async () => {
+    if (state.busy) return;
     if (!state.addr) return connect();
-    say("One-click trading is coming",
-      "You'll approve a trading key once. It can open and close positions but can never withdraw. Until it's live, you can follow markets and your positions here.");
+    if (!TRADE.ready(state.addr)) return enableTrading();
+    const r = cur();
+    const margin = parseFloat($("t-size").value) || 0;
+    const lev = Math.min(+$("t-lev").value, r.maxLev);
+    if (!r || r.asset == null) return msg("Live prices are needed to trade. Try again in a moment.", "err");
+    if (margin * lev < 10) return msg("Orders must be worth at least $10.", "err");
+    if (state.avail != null && margin > state.avail) return msg("That's more than your available margin (" + usd(state.avail) + ").", "err");
+    const isBuy = state.side === "long";
+    msg("");
+    try {
+      const st = await busy("Sending…", async () => {
+        await TRADE.setLeverage(state.addr, r.asset, lev, true);
+        return TRADE.market(state.addr, { asset: r.asset, szDec: r.szDec, isBuy, sz: margin * lev / r.px, mark: r.px });
+      });
+      const f = st && st.filled;
+      msg(f ? `${isBuy ? "Bought" : "Sold"} ${f.totalSz} ${r.coin} at ${price(+f.avgPx)}.` : "Order sent.", "ok");
+      $("t-size").value = ""; updateTicket();
+      setTimeout(loadPositions, 1200);
+    } catch (e) {
+      msg(niceErr(e), "err");
+      updateTicket();
+    }
+  });
+  async function closePosition(coin, szi) {
+    const r = state.rows.find(x => x.coin === coin);
+    if (!r || r.asset == null || !TRADE.ready(state.addr)) return say("Enable trading first", "Open the Perps tab and press Enable trading, then you can close positions here.");
+    try {
+      await TRADE.market(state.addr, { asset: r.asset, szDec: r.szDec, isBuy: szi < 0, sz: Math.abs(szi), mark: r.px, reduceOnly: true });
+      setTimeout(loadPositions, 1200);
+    } catch (e) { say("Couldn't close " + coin, niceErr(e)); }
+  }
+  $("pos-body").addEventListener("click", e => {
+    const b = e.target.closest("button[data-close]");
+    if (!b) return;
+    b.disabled = true; b.textContent = "Closing…";
+    closePosition(b.dataset.close, +b.dataset.szi);
   });
 
   // ---------- wallet ----------
@@ -349,28 +414,30 @@
     window.ethereum.request({ method: "eth_accounts" }).then(a => a[0] && setAddr(a[0])).catch(() => {});
   }
 
-  function positionsTable(st) {
+  function positionsTable(st, own) {
     const ps = (st.assetPositions || []).map(p => p.position).filter(p => +p.szi !== 0);
     if (!ps.length) return `<div class="empty"><p>No open positions.</p></div>`;
-    return `<table><thead><tr><th>Market</th><th class="r">Size</th><th class="r">Value</th><th class="r">Entry</th><th class="r">Liq. price</th><th class="r">Lev.</th><th class="r">Unrealised PnL</th></tr></thead><tbody>` +
+    return `<table><thead><tr><th>Market</th><th class="r">Size</th><th class="r">Value</th><th class="r">Entry</th><th class="r">Liq. price</th><th class="r">Lev.</th><th class="r">Unrealised PnL</th>${own ? "<th></th>" : ""}</tr></thead><tbody>` +
       ps.map(p => {
         const sz = +p.szi, pnl = +p.unrealizedPnl;
         return `<tr><td><b>${esc(p.coin)}</b> <span class="${sz > 0 ? "up" : "down"}">${sz > 0 ? "Long" : "Short"}</span></td>
           <td class="r num">${esc(Math.abs(sz))}</td><td class="r num">${usd(+p.positionValue)}</td>
           <td class="r num">${price(+p.entryPx)}</td><td class="r num">${p.liquidationPx ? price(+p.liquidationPx) : "–"}</td>
           <td class="r num">${esc(p.leverage ? p.leverage.value : "–")}x</td>
-          <td class="r num ${pnl >= 0 ? "up" : "down"}">${pnl >= 0 ? "+" : ""}${usd(pnl)}</td></tr>`;
+          <td class="r num ${pnl >= 0 ? "up" : "down"}">${pnl >= 0 ? "+" : ""}${usd(pnl)}</td>${own ? `<td class="r"><button type="button" class="btn-x" data-close="${esc(p.coin)}" data-szi="${sz}">Close</button></td>` : ""}</tr>`;
       }).join("") + `</tbody></table>`;
   }
 
   async function loadPositions() {
     const out = $("pos-body");
-    if (!state.addr) { out.innerHTML = `<div class="empty"><p>Connect a wallet to see your Hyperliquid positions.</p></div>`; $("pos-note").textContent = ""; return; }
+    if (!state.addr) { state.avail = null; out.innerHTML = `<div class="empty"><p>Connect a wallet to see your Hyperliquid positions.</p></div>`; $("pos-note").textContent = ""; return; }
     out.innerHTML = `<div class="empty"><p>Loading…</p></div>`;
     try {
       const { state: st } = await HL.account(state.addr);
       $("pos-note").textContent = "Account value " + usd(+st.marginSummary.accountValue);
-      out.innerHTML = positionsTable(st);
+      state.avail = +st.withdrawable;
+      updateTicket();
+      out.innerHTML = positionsTable(st, true);
     } catch (e) {
       out.innerHTML = `<div class="empty"><p>Couldn't reach Hyperliquid. Try again in a moment.</p></div>`;
     }

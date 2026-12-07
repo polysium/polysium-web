@@ -44,7 +44,9 @@ window.HL = (() => {
           funding: +c.funding,
           oi: +c.openInterest * px,
           vol: +c.dayNtlVlm,
-          maxLev: u.maxLeverage
+          maxLev: u.maxLeverage,
+          asset: i,
+          szDec: u.szDecimals
         });
       });
       return { live: true, rows };

@@ -62,6 +62,8 @@ label.f input{width:100%}
 .sum{display:grid;gap:6px;font-size:13px}
 .sum div{display:flex;justify-content:space-between;gap:12px}
 .sum span:first-child{color:var(--muted)}
+#t-msg.err{color:var(--down)}#t-msg.ok{color:var(--up)}
+.btn-x{font:inherit;font-size:12px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}.btn-x:hover{border-color:var(--ink)}
 .ticket .btn{width:100%;border-radius:10px}
 
 .swap{max-width:460px;margin:24px auto;display:grid;gap:8px}
@@ -258,8 +260,11 @@ dialog .btn{margin-top:8px}
             <div><span>Position size</span><span id="t-pos">–</span></div>
             <div><span>Size in coin</span><span id="t-coin">–</span></div>
             <div><span>Mark price</span><span id="t-px">–</span></div>
+            <div><span>Available</span><span id="t-avail">–</span></div>
+            <div id="t-fee-row" hidden><span>Polysium fee</span><span id="t-fee">–</span></div>
           </div>
           <button class="btn btn-primary" type="button" id="t-go">Connect wallet</button>
+          <p class="note" id="t-msg" role="status" aria-live="polite" hidden></p>
           <p class="note">Orders go to Hyperliquid. Funds stay in your Hyperliquid account.</p>
         </div>
       </div>
@@ -329,6 +334,7 @@ dialog .btn{margin-top:8px}
 
 <script src="assets/config.js"></script>
 <script src="assets/hl.js"></script>
+<script src="assets/trade.js"></script>
 <script src="assets/app.js"></script>
 </body>
 </html>

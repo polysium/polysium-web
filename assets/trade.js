@@ -1,0 +1,163 @@
+// Hyperliquid trading: agent wallet approval, builder fee approval and signed orders.
+// The agent key lives in this browser only. It can place and cancel orders but cannot withdraw.
+window.TRADE = (() => {
+  const EXCHANGE = "https://api.hyperliquid.xyz/exchange";
+  const ZERO = "0x0000000000000000000000000000000000000000";
+  const cfg = (window.APP_CONFIG && window.APP_CONFIG.hyperliquid) || {};
+  const BUILDER = /^0x[0-9a-fA-F]{40}$/.test(cfg.builderAddress || "") ? cfg.builderAddress.toLowerCase() : "";
+  const FEE = Math.max(0, Math.min(100, cfg.builderFeeTenthsBp | 0)); // tenths of a basis point
+  const FEE_RATE = (FEE / 1000).toString() + "%";                       // 20 -> "0.02%"
+
+  let lib = null;
+  function ethersLib() {
+    if (window.ethers) return Promise.resolve(window.ethers);
+    if (!lib) lib = new Promise((ok, no) => {
+      const s = document.createElement("script");
+      s.src = "assets/vendor/ethers.umd.min.js";
+      s.onload = () => ok(window.ethers);
+      s.onerror = () => no(new Error("Couldn't load the signing library."));
+      document.head.appendChild(s);
+    });
+    return lib;
+  }
+
+  // ---------- msgpack (subset Hyperliquid actions use) ----------
+  function pack(v) {
+    const out = [];
+    const u8 = n => out.push(n & 255);
+    const be = (n, bytes) => { for (let i = bytes - 1; i >= 0; i--) out.push(Number((BigInt(n) >> BigInt(8 * i)) & 255n)); };
+    function str(s) {
+      const b = new TextEncoder().encode(s);
+      if (b.length < 32) u8(0xa0 | b.length);
+      else if (b.length < 256) { u8(0xd9); u8(b.length); }
+      else { u8(0xda); be(b.length, 2); }
+      b.forEach(x => out.push(x));
+    }
+    function int(n) {
+      if (!Number.isInteger(n) || n < 0) throw new Error("Unsupported number " + n);
+      if (n < 128) u8(n);
+      else if (n < 256) { u8(0xcc); u8(n); }
+      else if (n < 65536) { u8(0xcd); be(n, 2); }
+      else if (n < 4294967296) { u8(0xce); be(n, 4); }
+      else { u8(0xcf); be(n, 8); }
+    }
+    function any(x) {
+      if (x === null || x === undefined) u8(0xc0);
+      else if (x === true) u8(0xc3);
+      else if (x === false) u8(0xc2);
+      else if (typeof x === "number") int(x);
+      else if (typeof x === "string") str(x);
+      else if (Array.isArray(x)) { if (x.length < 16) u8(0x90 | x.length); else { u8(0xdc); be(x.length, 2); } x.forEach(any); }
+      else { const k = Object.keys(x); if (k.length < 16) u8(0x80 | k.length); else { u8(0xde); be(k.length, 2); } k.forEach(key => { str(key); any(x[key]); }); }
+    }
+    any(v);
+    return Uint8Array.from(out);
+  }
+
+  // ---------- number formatting Hyperliquid expects ----------
+  const wire = x => {
+    let s = (+x).toFixed(8).replace(/0+$/, "").replace(/\.$/, "");
+    return s === "-0" ? "0" : s;
+  };
+  const roundPx = (px, szDec) => +(+(+px).toPrecision(5)).toFixed(Math.max(0, 6 - szDec));
+  const roundSz = (sz, szDec) => +(+sz).toFixed(szDec);
+
+  // ---------- agent key storage ----------
+  const keyName = user => "agent-" + user.toLowerCase();
+  const getAgent = user => { try { return JSON.parse(localStorage.getItem(keyName(user))); } catch (e) { return null; } };
+  const ready = user => { const a = getAgent(user); return !!(a && a.pk && (!BUILDER || a.fee === FEE_RATE + BUILDER)); };
+
+  async function post(body) {
+    const r = await fetch(EXCHANGE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({ status: "err", response: "HTTP " + r.status }));
+    if (j.status !== "ok") throw new Error(typeof j.response === "string" ? j.response : JSON.stringify(j.response));
+    return j.response;
+  }
+
+  // ---------- user-signed actions (main wallet, EIP-712) ----------
+  async function userSign(eth, user, action, types, primaryType) {
+    const E = await ethersLib();
+    const chainHex = await eth.request({ method: "eth_chainId" });
+    action.signatureChainId = chainHex;
+    action.hyperliquidChain = "Mainnet";
+    const message = {};
+    types.forEach(t => { message[t.name] = action[t.name]; });
+    const data = {
+      domain: { name: "HyperliquidSignTransaction", version: "1", chainId: parseInt(chainHex, 16), verifyingContract: ZERO },
+      types: { EIP712Domain: [{ name: "name", type: "string" }, { name: "version", type: "string" }, { name: "chainId", type: "uint256" }, { name: "verifyingContract", type: "address" }], [primaryType]: types },
+      primaryType, message
+    };
+    const sig = await eth.request({ method: "eth_signTypedData_v4", params: [user, JSON.stringify(data)] });
+    const s = E.Signature.from(sig);
+    return post({ action, nonce: action.nonce, signature: { r: s.r, s: s.s, v: s.v } });
+  }
+
+  async function enable(eth, user) {
+    const E = await ethersLib();
+    const prev = getAgent(user);
+    let pk = prev && prev.pk, addr = prev && prev.addr;
+    if (!prev || !prev.ok) {
+      const w = E.Wallet.createRandom();
+      pk = w.privateKey; addr = w.address.toLowerCase();
+      await userSign(eth, user, { type: "approveAgent", agentAddress: addr, agentName: "Polysium", nonce: Date.now() },
+        [{ name: "hyperliquidChain", type: "string" }, { name: "agentAddress", type: "address" }, { name: "agentName", type: "string" }, { name: "nonce", type: "uint64" }],
+        "HyperliquidTransaction:ApproveAgent");
+      localStorage.setItem(keyName(user), JSON.stringify({ pk, addr, ok: true, fee: "" }));
+    }
+    if (BUILDER) {
+      await userSign(eth, user, { type: "approveBuilderFee", maxFeeRate: FEE_RATE, builder: BUILDER, nonce: Date.now() },
+        [{ name: "hyperliquidChain", type: "string" }, { name: "maxFeeRate", type: "string" }, { name: "builder", type: "address" }, { name: "nonce", type: "uint64" }],
+        "HyperliquidTransaction:ApproveBuilderFee");
+    }
+    localStorage.setItem(keyName(user), JSON.stringify({ pk, addr, ok: true, fee: BUILDER ? FEE_RATE + BUILDER : "" }));
+  }
+
+  // ---------- L1 actions (signed by the agent key) ----------
+  async function l1(user, action) {
+    const E = await ethersLib();
+    const a = getAgent(user);
+    if (!a || !a.pk) throw new Error("Enable trading first.");
+    const nonce = Date.now();
+    const body = pack(action);
+    const buf = new Uint8Array(body.length + 9);
+    buf.set(body, 0);
+    new DataView(buf.buffer).setBigUint64(body.length, BigInt(nonce));
+    buf[body.length + 8] = 0; // no vault
+    const connectionId = E.keccak256(buf);
+    const w = new E.Wallet(a.pk);
+    const sig = await w.signTypedData(
+      { name: "Exchange", version: "1", chainId: 1337, verifyingContract: ZERO },
+      { Agent: [{ name: "source", type: "string" }, { name: "connectionId", type: "bytes32" }] },
+      { source: "a", connectionId });
+    const s = E.Signature.from(sig);
+    try {
+      return await post({ action, nonce, signature: { r: s.r, s: s.s, v: s.v }, vaultAddress: null });
+    } catch (e) {
+      // agent was revoked or replaced elsewhere: ask to enable again
+      if (/does not exist|not authorized|API Wallet/i.test(e.message)) localStorage.removeItem(keyName(user));
+      throw e;
+    }
+  }
+
+  const setLeverage = (user, asset, leverage, isCross = true) =>
+    l1(user, { type: "updateLeverage", asset, isCross, leverage: Math.max(1, Math.round(leverage)) });
+
+  // Market order = IOC limit with a slippage cap.
+  async function market(user, { asset, szDec, isBuy, sz, mark, reduceOnly = false, slippage = 0.03 }) {
+    const px = roundPx(mark * (isBuy ? 1 + slippage : 1 - slippage), szDec);
+    const size = roundSz(sz, szDec);
+    if (!(size > 0)) throw new Error("Order size is too small for this market.");
+    const action = {
+      type: "order",
+      orders: [{ a: asset, b: isBuy, p: wire(px), s: wire(size), r: reduceOnly, t: { limit: { tif: "Ioc" } } }],
+      grouping: "na"
+    };
+    if (BUILDER && FEE > 0) action.builder = { b: BUILDER, f: FEE };
+    const res = await l1(user, action);
+    const st = res && res.data && res.data.statuses && res.data.statuses[0];
+    if (st && st.error) throw new Error(st.error);
+    return st;
+  }
+
+  return { ready, enable, setLeverage, market, pack, wire, roundPx, roundSz, builder: BUILDER, feeRate: FEE_RATE, _l1: l1 };
+})();

@@ -29,7 +29,7 @@ window.APP_CONFIG = {
 
   hyperliquid: {
     api: "https://api.hyperliquid.xyz/info",
-    builderAddress: "", // builder code wallet for perps fees
-    builderFeeTenthsBp: 0
+    builderAddress: "", // wallet that receives the 0.02% fee; orders carry no fee while empty
+    builderFeeTenthsBp: 20 // 20 = 0.02% per trade
   }
 };
