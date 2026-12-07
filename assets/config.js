@@ -38,7 +38,7 @@ window.APP_CONFIG = {
   // and, once token.contract is set, the Polysium token. The Stake tab shows "Soon" until factory
   // is filled. Only the owner wallet sees the deploy button and the pool and reward controls.
   staking: {
-    factory: "",
+    factory: "0xffbd87d8469d83f61878037ed636e2fbc9a1f91a",
     owner: "0x9a0f25965a960826c184943e88731b21438df737"
   },
 
