@@ -1,0 +1,40 @@
+# Polysium website
+
+Static site, no build step. Upload the whole folder to any static host
+(Vercel, Netlify, Cloudflare Pages) and point the domain at it.
+
+## Files
+- `index.html` landing page
+- `app.html` trading app with three modes: Spot (Elysium tokens, Swap, Vaults), Perps (Trade, Markets, Wallets), Predict (Polymarket)
+- `assets/config.js` brand name, links, token contract, Elysium and Hyperliquid settings
+- `assets/hl.js` data feeds (Hyperliquid, GeckoTerminal, Polymarket) + chart
+- `assets/app.js` app logic
+- `assets/style.css` shared styles
+- `assets/snapshot.js` real data snapshot, shown only if the live feeds are unreachable
+
+## Rename the project
+Change `brand` in `assets/config.js` and the name in the two `<title>` tags.
+
+## What works now
+- Live Elysium pairs (Montra, Uniswap v2/v3/v4, Aerodrome, Ramses): top volume, new pairs, Montra-only filter
+- Token terminal per pair: price, candle chart, liquidity, market cap, 24h buys/sells, token address
+- Swap tab: live indicative quotes from Elysium pool prices (execution waits for our router)
+- Live Hyperliquid perps markets: price, 24h change, volume, open interest, funding
+- Candle chart (15m, 1h, 4h, 1D)
+- Connect wallet (Rabby, MetaMask, any injected EVM wallet)
+- Your Hyperliquid positions after connecting
+- Wallet tracker: positions, account value and last 25 fills for any address
+- Predict: live Polymarket events (Trending, Crypto, Politics, Sports, Economy) with odds, volume and end date
+
+Data sources: Hyperliquid public API, Polymarket Gamma API, GeckoTerminal public API for Elysium (free tier, ~30 requests/min per visitor IP; responses are cached 30-60s in the browser).
+
+If the Hyperliquid API can't be reached, pages fall back to sample data and say so.
+
+## Next integrations
+1. Enable Trading: approve a Hyperliquid agent wallet, then sign orders with it (+ builder code)
+2. Elysium network: chain ID 99901 and RPC confirmed; add `explorer` when picked
+3. Swap router contract on Elysium, then quotes in the Swap tab
+4. Indexer for Elysium tokens, token terminal and leaderboard
+5. Embedded wallet (Privy or Turnkey) for email/Apple sign-in
+6. Polymarket trading in-app (CLOB API on Polygon, USDC; must block restricted regions)
+7. HyperCore routing and vaults once Elysium opens the connection

@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polysium · Trade Elysium</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="claude:search" content="Landing page for a trading app on Elysium, the Hyperliquid layer 2: live Elysium token prices, token terminal, swap across every Elysium DEX, wallet tracker, copy-trading and Hyperliquid perps. Animated hero with live stats and a product preview, feature grid, security steps, token utility and mobile app section. Similar to a DEX aggregator or crypto trading terminal homepage.">
+<meta name="description" content="Every Elysium trade on one screen. Live token terminal, best-price swaps across every Elysium DEX, wallet tracking and Hyperliquid perps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+/* motion: calm entrances only, all off under reduced motion */
+.rv{opacity:0;transform:translateY(18px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+.rv.d1{transition-delay:.08s}.rv.d2{transition-delay:.16s}.rv.d3{transition-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.hero .l{opacity:0;animation:rise .9s cubic-bezier(.2,.7,.2,1) forwards}
+.hero h1 .l{display:block}
+.hero .l2{animation-delay:.12s}.hero .lead{animation-delay:.26s}.hero .cta{animation-delay:.38s}.hero .stats{animation-delay:.5s}
+@keyframes fu{from{background:color-mix(in srgb,var(--up) 28%,transparent)}to{background:transparent}}
+@keyframes fd{from{background:color-mix(in srgb,var(--down) 28%,transparent)}to{background:transparent}}
+.fu{animation:fu 1.2s ease-out}.fd{animation:fd 1.2s ease-out}
+@keyframes flow{to{stroke-dashoffset:-24}}
+@media (prefers-reduced-motion:reduce){.rv,.hero .l{opacity:1!important;transform:none!important;animation:none!important}}
+
+/* hero */
+.hero{position:relative;padding:clamp(56px,8vw,120px) max(5vw,16px) clamp(40px,5vw,64px);overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:56px 56px;mask-image:radial-gradient(ellipse 70% 80% at 70% 10%,#000 10%,transparent 70%);opacity:.7}
+.hero .wrap{display:grid;gap:26px}
+.hero h1{font-size:clamp(40px,6.4vw,80px);font-weight:650;letter-spacing:-.035em;line-height:1.0}
+.hero h1 .l2{color:var(--accent)}
+.hero .lead{font-size:clamp(17px,1.6vw,20px);color:var(--muted);max-width:600px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.cta .btn{min-height:50px;padding:0 24px;font-size:16px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:760px;border-top:1px solid var(--line);margin-top:8px}
+.stats div{padding:18px 18px 0 0}
+.stats b{display:block;font-family:var(--mono);font-size:clamp(22px,2.6vw,30px);font-weight:500;letter-spacing:-.02em}
+.stats span{font-size:13px;color:var(--muted)}
+@media(max-width:560px){.stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stats div:last-child{display:none}}
+
+/* product window on the cobalt field */
+.field{background:var(--field);padding:0 max(4vw,12px) clamp(36px,5vw,72px);position:relative}
+.field::before{content:"";position:absolute;inset:0 0 auto;height:120px;background:var(--bg)}
+.stage{perspective:1600px;max-width:1240px;margin:0 auto;position:relative}
+.win{background:#111317;color:#e9e8e3;border-radius:16px;box-shadow:0 40px 90px -30px rgba(5,10,40,.65);overflow:hidden;border:1px solid #23262d;transform-origin:50% 0;will-change:transform;
+  --line:#262930;--muted:#8f939a;--panel2:#1a1d22;--up:#2fc79a;--down:#ff6b5f;--ink:#e9e8e3}
+.win-bar{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid #23262d;font-size:13px;color:#8f939a}
+.win-bar i{width:10px;height:10px;border-radius:50%;background:#2a2d34;display:inline-block}
+.win-bar .tabs{display:flex;gap:18px;margin-left:18px}
+.win-bar .tabs b{color:#e9e8e3;font-weight:600}
+.win-bar .live{margin-left:auto;display:flex;align-items:center;gap:6px;color:#2fc79a;font-family:var(--mono);font-size:12px}
+.win-bar .live::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px rgba(47,199,154,.18)}
+.win-body{display:grid;grid-template-columns:260px minmax(0,1fr) 290px;min-height:430px}
+.w-list{border-right:1px solid #23262d;font-size:13px}
+.w-list div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:10px 14px;border-bottom:1px solid #1d2026}
+.w-list div span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w-list small{grid-column:1/-1;color:#8f939a;font-size:12px;display:flex;justify-content:space-between}
+.w-chart{display:flex;flex-direction:column;padding:16px 18px;gap:10px}
+.w-chart .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.w-chart .head strong{font-size:26px;font-weight:600}
+.w-chart .stats2{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:12px;color:#8f939a}
+.w-chart .stats2 b{display:block;color:#e9e8e3;font-weight:500;font-size:13px}
+.chartbox{position:relative;flex:1;min-height:250px}
+.chartbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.w-swap{border-left:1px solid #23262d;padding:16px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+.w-swap .box{background:#1a1d22;border-radius:10px;padding:12px 14px}
+.w-swap .row{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+.w-swap .amt{font-size:22px;font-family:var(--mono)}
+.w-swap .tok{background:#262a31;border-radius:999px;padding:4px 10px;font-weight:600}
+.w-swap .route{color:#8f939a;line-height:1.7;font-family:var(--mono);font-size:12px}
+.w-swap .go{background:#7189ff;color:#0b0d12;border-radius:10px;text-align:center;padding:12px;font-weight:600;margin-top:auto}
+.asof{color:#cfd6ff;text-align:center;margin-top:14px;font-size:13px;display:none}
+.asof.on{display:block}
+@media(max-width:1020px){.win-body{grid-template-columns:minmax(0,1fr) 270px}.w-list{display:none}}
+@media(max-width:680px){.win-body{grid-template-columns:minmax(0,1fr)}.w-swap{border-left:0;border-top:1px solid #23262d}.win-bar .tabs span,.win-bar .live{display:none}.field::before{height:60px}}
+
+/* ticker */
+.ticker{overflow:hidden;white-space:nowrap;font-size:14px;background:var(--field);color:#fff;border-top:1px solid rgba(255,255,255,.12)}
+.ticker .track{display:inline-flex;gap:40px;padding:14px 0;animation:tick 70s linear infinite}
+.ticker b{font-weight:600;margin-right:8px}
+.ticker .u{color:#8ff0c8}.ticker .d{color:#ffb1a8}
+@keyframes tick{to{transform:translateX(-50%)}}
+.ticker:hover .track{animation-play-state:paused}
+
+/* sections */
+.sec-head{display:grid;gap:12px;margin-bottom:40px;max-width:720px}
+.sec-head p{color:var(--muted);font-size:17px}
+.bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.cell{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:10px;transition:transform .3s ease,border-color .3s ease;min-height:190px}
+.cell:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+.cell p{color:var(--muted)}
+.cell .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.c-lg{grid-column:span 3}.c-wide{grid-column:span 6}.c-sm{grid-column:span 2}
+.mini{margin-top:auto;font-family:var(--mono);font-size:13px;display:grid;gap:6px}
+.mini div{display:flex;justify-content:space-between;gap:10px;padding-top:6px;border-top:1px solid var(--line)}
+.spark{margin-top:auto;height:70px;position:relative}
+.spark svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+@media(max-width:900px){.c-lg,.c-sm{grid-column:span 6}}
+@media(min-width:601px) and (max-width:900px){.c-sm{grid-column:span 3}}
+
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:s}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;display:grid;gap:10px;align-content:start}
+.step p{color:var(--muted)}
+.step .k{font-family:var(--mono);font-size:13px;color:var(--accent)}
+@media(max-width:820px){.steps{grid-template-columns:minmax(0,1fr)}}
+
+.dark{background:#0d0e10;color:#ecebe6;--muted:#9b9ea4;--line:#262930;--ink:#ecebe6;--panel:#15171b;--accent:#7189ff}
+.hc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(28px,5vw,72px);align-items:center}
+.hc h2{font-size:clamp(34px,4.6vw,56px)}
+.hc p{color:var(--muted);font-size:17px;margin-top:16px;max-width:460px}
+.merge{position:relative;min-height:240px}
+.merge svg{position:absolute;inset:0;width:100%;height:100%}
+@media(max-width:860px){.hc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.merge{display:none}}
+
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
+@media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+.util{border-top:1px solid var(--ink)}
+.util div{padding:18px 0;border-bottom:1px solid var(--line);display:grid;gap:4px}
+.util p{color:var(--muted)}
+.ca{margin-top:24px;padding:16px 18px;border:1px dashed var(--line);border-radius:12px;font-size:15px}
+.ca code{font-family:var(--mono);font-size:14px;word-break:break-all}
+
+.store{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.store .btn{min-width:190px}
+.store small{font-weight:500;opacity:.75}
+.faq details{border-bottom:1px solid var(--line);padding:18px 0}
+.faq summary{cursor:pointer;font-weight:600;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--muted);transition:transform .25s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq p{color:var(--muted);margin-top:10px;max-width:680px}
+
+.end{text-align:center;display:grid;justify-items:center;gap:20px}
+.end h2{font-size:clamp(32px,4.4vw,52px)}
+footer{border-top:1px solid var(--line);padding:32px max(5vw,16px);font-size:14px;color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center}
+footer nav{display:flex;flex-wrap:wrap;gap:20px;margin-left:auto}
+footer a{text-decoration:none}
+footer a:hover{color:var(--ink)}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="Home">
+      <svg viewBox="6 5 448 488" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M 241 61.7 L 241 114.7 238.1 118.7 C 231.1 128.3, 224.5 132.5, 175 158.3 C 44.7 226.1, 39 229.3, 30.4 237.3 C 22.1 245, 14.2 256.2, 11.1 264.5 C 8.3 271.9, 7.9 338.2, 10.5 348.5 C 14.2 362.7, 23.1 372.8, 41 383.1 C 47.3 386.7, 58.8 393.4, 66.5 397.9 C 74.2 402.5, 92.2 413.1, 106.5 421.5 C 120.8 429.9, 146.4 445, 163.5 455 C 204.8 479.5, 221.3 489, 222.3 489 C 222.7 489, 223 466.3, 223 438.5 L 223 388.1 230.1 383 C 234.1 380.3, 243.6 374.6, 251.4 370.4 C 259.2 366.1, 271.8 359.2, 279.5 355 C 287.2 350.7, 305.2 340.8, 319.5 333 C 333.8 325.1, 351.4 315.5, 358.5 311.5 C 365.6 307.6, 381.6 298.8, 394 292 C 437.9 267.9, 442.6 264.5, 448.2 253.3 L 450.5 248.5 450.5 199.5 C 450.5 143.4, 451 147.1, 440.8 132.3 C 432.8 120.7, 428.1 117.3, 390.5 95.3 C 383.9 91.4, 363.9 79.7, 346 69.3 C 266.5 22.8, 244.9 10.3, 242.8 9.5 C 241.1 8.8, 241 11.7, 241 61.7 M 239.6 132.2 C 238.7 148.1, 235.3 180, 233.5 189.6 C 228.5 216.2, 217 231.5, 192.4 243.8 C 171.7 254.2, 126 264.9, 88.8 268.2 C 80.6 268.9, 74 269.7, 74 270 C 74 270.3, 77.7 271.3, 82.3 272.3 C 93.6 274.9, 114.1 281.8, 128.5 287.9 C 182.5 311.1, 214.4 340.9, 220.7 374.1 C 223 386.2, 223.1 386.3, 224.6 377.7 C 226.9 364.6, 233.9 334, 236.6 325 C 244.6 298.8, 258.4 283.4, 285.1 270.6 C 312.7 257.4, 336.7 251.5, 389.5 245.2 L 395.5 244.5 384.6 242.2 C 340.9 232.9, 298.1 212.3, 273.3 188.6 C 255.4 171.6, 246.2 154.3, 242.4 131 C 241.6 125.8, 240.7 121.4, 240.6 121.3 C 240.4 121.1, 240 126, 239.6 132.2"/></svg>
+      <span data-brand>Polysium</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#security">Security</a>
+      <a href="#token">Token</a>
+      <a href="#mobile">Mobile</a>
+      <a href="#" data-link="docs">Docs</a>
+    </nav>
+    <a class="btn btn-primary" href="app.html#markets">Launch App</a>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <h1><span class="l">Every Elysium trade.</span><span class="l l2">One screen.</span></h1>
+      <p class="lead l">Find new tokens the minute they list, swap at the best price across every Elysium DEX, and trade Hyperliquid perps without opening another tab.</p>
+      <div class="cta l">
+        <a class="btn btn-primary" href="app.html#markets">Launch App</a>
+        <a class="btn btn-ghost" href="#mobile">Get the mobile app</a>
+      </div>
+      <div class="stats l" aria-live="polite">
+        <div><b id="st-vol">–</b><span>24h volume, top Elysium pairs</span></div>
+        <div><b id="st-dex">10</b><span>Elysium DEXs in one search</span></div>
+        <div><b id="st-perps">–</b><span>Hyperliquid perp markets</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="field" aria-label="App preview">
+    <div class="stage">
+      <div class="win" id="win" role="img" aria-label="Preview of the app: Elysium token list, price chart and swap panel">
+        <div class="win-bar"><i></i><i></i><i></i>
+          <div class="tabs"><b>Tokens</b><span>Perps</span><span>Swap</span><span>Wallets</span></div>
+          <span class="live">Live</span>
+        </div>
+        <div class="win-body">
+          <div class="w-list mono" id="pv-list"></div>
+          <div class="w-chart">
+            <div class="head"><span id="pv-name" style="font-weight:600">WHYPE / USDC</span><strong class="mono" id="pv-px">–</strong><span class="mono" id="pv-chg"></span></div>
+            <div class="stats2 mono" id="pv-stats"></div>
+            <div class="chartbox"><canvas id="pv-chart"></canvas></div>
+          </div>
+          <div class="w-swap">
+            <div class="box"><span class="muted">You pay</span><div class="row"><span class="amt">250.00</span><span class="tok">USDC</span></div></div>
+            <div class="box"><span class="muted">You get</span><div class="row"><span class="amt" id="pv-out">–</span><span class="tok">WHYPE</span></div></div>
+            <div class="route" id="pv-route"></div>
+            <div class="go">Swap</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="asof" id="asof"></p>
+  </section>
+  <div class="ticker" aria-label="Elysium token prices"><div class="track mono" id="ticker"></div></div>
+
+  <section class="band" id="features">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <h2>Built for how you actually trade</h2>
+        <p>The tools you keep five tabs open for, in one place.</p>
+      </div>
+      <div class="bento">
+        <article class="cell c-lg rv">
+          <div class="top"><h3>Token terminal</h3><span class="tag live">Live</span></div>
+          <p>Every Elysium pair across Montra, Uniswap, Aerodrome and Ramses. Price, chart, liquidity and buy/sell flow from the minute it lists.</p>
+          <div class="spark" id="spark"></div>
+        </article>
+        <article class="cell c-lg rv d1">
+          <div class="top"><h3>Hyperliquid perps</h3><span class="tag live">Live</span></div>
+          <p>Long or short any Hyperliquid market next to your spot bags. Funds stay in your own Hyperliquid account.</p>
+          <div class="mini" id="mini-perps"></div>
+        </article>
+        <article class="cell c-sm rv">
+          <div class="top"><h3>Wallet tracker</h3><span class="tag live">Live</span></div>
+          <p>Paste any address. See its positions, account value and every recent fill.</p>
+        </article>
+        <article class="cell c-sm rv d1">
+          <div class="top"><h3>Best-price swap</h3><span class="tag soon">Soon</span></div>
+          <p>We check every Elysium pool and split your order when that gets you more tokens.</p>
+        </article>
+        <article class="cell c-sm rv d2">
+          <div class="top"><h3>Copy-trade</h3><span class="tag soon">Soon</span></div>
+          <p>Follow a wallet with your own limits per trade and per day. No pop-ups.</p>
+        </article>
+        <article class="cell c-wide rv">
+          <div class="top"><h3>Prediction markets</h3><span class="tag live">Live</span></div>
+          <p>The biggest Polymarket questions in crypto, politics and sports, with live odds beside your charts. Placing bets from Polysium is next.</p>
+          <div class="mini" id="mini-pm"></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="security" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <h2>Your funds stay in your wallet</h2>
+        <p>As fast as a Telegram bot, without handing anyone your keys.</p>
+      </div>
+      <div class="steps">
+        <div class="step rv"><span class="k">Sign in</span><h3>Email, Apple, Google or your own wallet</h3><p>New to crypto? We create a wallet for you, encrypted so not even our team can open it. Already on Rabby or MetaMask? Just connect.</p></div>
+        <div class="step rv d1"><span class="k">Enable trading</span><h3>Approve a trading key once</h3><p>The key can buy and sell. It can't withdraw or send funds anywhere. Revoke it whenever you want.</p></div>
+        <div class="step rv d2"><span class="k">Trade</span><h3>One tap, no confirmations</h3><p>Swaps, perps and copy-trades go through instantly. Set daily limits if you want a safety net.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band dark" aria-label="HyperCore">
+    <div class="wrap hc">
+      <div class="rv">
+        <h2>First in line for HyperCore.</h2>
+        <p>When Elysium opens the HyperCore order book, swaps start comparing it against every Elysium pool and strategy vaults go live. Same app, nothing to move.</p>
+      </div>
+      <div class="merge rv d1" aria-hidden="true">
+        <svg viewBox="0 0 560 240" preserveAspectRatio="xMidYMid meet">
+          <g font-family="Geist, sans-serif" font-size="14">
+            <rect x="8" y="34" width="190" height="44" rx="10" fill="#15171b" stroke="#262930"/>
+            <text x="103" y="61" text-anchor="middle" fill="#ecebe6">Elysium pools</text>
+            <rect x="8" y="162" width="190" height="44" rx="10" fill="#15171b" stroke="#7189ff" stroke-dasharray="5 4"/>
+            <text x="103" y="189" text-anchor="middle" fill="#ecebe6">HyperCore order book</text>
+            <path d="M198 56 C290 56 300 120 370 120" fill="none" stroke="#2fc79a" stroke-width="2" stroke-dasharray="6 6" style="animation:flow 1.4s linear infinite"/>
+            <path d="M198 184 C290 184 300 120 370 120" fill="none" stroke="#7189ff" stroke-width="2" stroke-dasharray="6 6" style="animation:flow 1.4s linear infinite"/>
+            <rect x="370" y="96" width="182" height="48" rx="12" fill="#7189ff"/>
+            <text x="461" y="125" text-anchor="middle" fill="#0b0d12" font-weight="600">Best price</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="token">
+    <div class="wrap split">
+      <div class="sec-head rv" style="margin:0">
+        <h2>The token</h2>
+        <p>Its value comes from people using the app. More volume means bigger buybacks and more for holders.</p>
+        <div class="ca">
+          Launching on Montra. The contract address goes up here and on our X account on launch day. Anything you see before that isn't us.
+          <div style="margin-top:8px"><code id="ca">Contract: not launched yet</code></div>
+        </div>
+      </div>
+      <div class="util">
+        <div class="rv"><h3>Lower fees</h3><p>Stake to cut your swap and perps fees. The more you stake, the lower they go.</p></div>
+        <div class="rv d1"><h3>Buybacks</h3><p>Part of every fee buys the token back from the market, on-chain for anyone to check.</p></div>
+        <div class="rv d2"><h3>Pro features</h3><p>Auto copy-trade, unlimited alerts and the full wallet leaderboard unlock with a stake.</p></div>
+        <div class="rv d3"><h3>Early user points</h3><p>Trade early to earn points. Points convert to tokens.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="mobile" style="background:var(--panel2)">
+    <div class="wrap split" style="align-items:center">
+      <div class="rv">
+        <h2>On your phone</h2>
+        <p class="muted" style="font-size:17px;margin-top:14px;max-width:520px">iOS and Android, with a wallet built in. Sign in with your email or Apple ID and trade with one tap.</p>
+        <div class="store" id="store"></div>
+      </div>
+      <div class="faq rv d1">
+        <details><summary>Do you hold my funds?</summary><p>No. Your wallet signs every trade. The trading key you approve can only buy and sell, it can't move money out.</p></details>
+        <details><summary>Which chains does it work on?</summary><p>Elysium for spot and new tokens, Hyperliquid for perps.</p></details>
+        <details><summary>Do I need a crypto wallet?</summary><p>Not on mobile. Sign in with email or Apple and we create one for you. On desktop, connect Rabby, MetaMask or any EVM wallet.</p></details>
+        <details><summary>When does the token launch?</summary><p>On Montra. The date and contract address will be announced on our X account first.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="band end">
+    <h2 class="rv">Your next trade starts here.</h2>
+    <div class="cta rv d1" style="justify-content:center">
+      <a class="btn btn-primary" href="app.html#markets">Launch App</a>
+      <a class="btn btn-ghost" href="#" data-link="x">Follow on X</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span><span data-brand>Polysium</span> · Trade Elysium and Hyperliquid</span>
+    <nav aria-label="Links">
+      <a href="#" data-link="x">X</a>
+      <a href="#" data-link="telegram">Telegram</a>
+      <a href="#" data-link="docs">Docs</a>
+      <a href="#" data-link="github">GitHub</a>
+      <a href="app.html#markets">Launch App</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="assets/config.js"></script>
+<script src="assets/hl.js"></script>
+<script src="assets/snapshot.js"></script>
+<script>
+{
+  const C = window.APP_CONFIG, S = window.SNAPSHOT;
+  const { esc, price, pct, usd } = HL;
+  const $ = id => document.getElementById(id);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  document.querySelectorAll("[data-brand]").forEach(el => el.textContent = C.brand);
+  document.title = C.brand + " · Trade Elysium";
+  document.querySelectorAll("[data-link]").forEach(a => {
+    const href = C.links[a.dataset.link];
+    if (href && href !== "#") a.href = href;
+  });
+  if (C.token.contract) $("ca").textContent = "Contract: " + C.token.contract;
+  $("store").innerHTML = [["App Store", C.links.appStore], ["Google Play", C.links.playStore]].map(([n, h]) => h
+    ? `<a class="btn btn-primary" href="${esc(h)}">${n}</a>`
+    : `<span class="btn btn-ghost" aria-disabled="true">${n} <small>Coming soon</small></span>`).join("");
+
+  // reveal on scroll
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .15 });
+  document.querySelectorAll(".rv").forEach(el => still ? el.classList.add("in") : io.observe(el));
+
+  // product window settles from a slight tilt as it scrolls into view
+  const win = $("win");
+  if (!still) {
+    const tilt = () => {
+      const r = win.getBoundingClientRect(), vh = innerHeight;
+      const k = Math.min(1, Math.max(0, (vh - r.top) / (vh * .7)));
+      win.style.transform = `rotateX(${(1 - k) * 14}deg) scale(${.94 + k * .06})`;
+    };
+    addEventListener("scroll", tilt, { passive: true }); addEventListener("resize", tilt); tilt();
+  }
+
+  // count-up for the hero numbers
+  function count(el, to, fmt) {
+    if (still || !isFinite(to)) { el.textContent = fmt(to); return; }
+    const t0 = performance.now(), dur = 1300;
+    const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+
+  const CHART_POOL = "0x7bc032d75b742560db1a08dad3599623e39beae42856b592e132c0b498a62752";
+  const prev = new Map();
+  let first = true;
+
+  function paint(pools, snapshot) {
+    $("asof").textContent = snapshot ? "Prices as of " + S.date : "";
+    $("asof").classList.toggle("on", !!snapshot);
+    const top = pools.filter(p => p.px > 0);
+    const movers = top.filter(p => !/^(USDC|USDT|USDE)/i.test(p.symbol));
+
+    $("pv-list").innerHTML = movers.slice(0, 8).map(p => {
+      const old = prev.get(p.pool), fl = old && old !== p.px ? (p.px > old ? "fu" : "fd") : "";
+      prev.set(p.pool, p.px);
+      return `<div class="${fl}"><span>${esc(p.name.replace(/ \d+(\.\d+)?%$/, ""))}</span><span>$${price(p.px)}</span><small><span>${esc(p.dex)}</span><span class="${p.chg >= 0 ? "up" : "down"}">${pct(p.chg)}</span></small></div>`;
+    }).join("");
+
+    const items = movers.slice(0, 16).map(p => `<span><b>${esc(p.symbol)}</b>$${price(p.px)} <span class="${p.chg >= 0 ? "u" : "d"}">${pct(p.chg)}</span></span>`).join("");
+    $("ticker").innerHTML = items + items;
+
+    const pair = top.find(p => p.pool === CHART_POOL) || top.find(p => /^W?HYPE \/ USDC/.test(p.name)) || movers[0];
+    if (pair) {
+      $("pv-name").textContent = pair.name.replace(/ \d+(\.\d+)?%$/, "");
+      $("pv-px").textContent = "$" + price(pair.px);
+      $("pv-chg").textContent = pct(pair.chg); $("pv-chg").className = "mono " + (pair.chg >= 0 ? "up" : "down");
+      $("pv-stats").innerHTML = `<span>24h volume<b>${usd(pair.vol)}</b></span><span>Liquidity<b>${usd(pair.liq)}</b></span><span>DEX<b>${esc(pair.dex)}</b></span>`;
+      $("pv-out").textContent = (250 / pair.px).toFixed(3);
+      const dexes = new Set(top.map(p => p.dex)).size;
+      $("pv-route").innerHTML = `Best route<br>${esc(pair.dex)} pool<br>Checked ${top.length} pairs on ${dexes} DEXs`;
+    }
+
+    const vol = top.reduce((a, p) => a + p.vol, 0);
+    if (first) count($("st-vol"), vol, usd); else $("st-vol").textContent = usd(vol);
+    first = false;
+  }
+
+  function spark(rows) {
+    const box = $("spark");
+    if (!rows.length) return;
+    const draw = () => {
+      const W = box.clientWidth, H = box.clientHeight;
+      const cs = rows.map(r => r.c), lo = Math.min(...cs), hi = Math.max(...cs);
+      const pts = cs.map((c, i) => `${(i / (cs.length - 1) * W).toFixed(1)},${(H - 4 - (c - lo) / (hi - lo || 1) * (H - 8)).toFixed(1)}`).join(" ");
+      const up = cs[cs.length - 1] >= cs[0];
+      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}"><polyline points="0,${H} ${pts} ${W},${H}" fill="var(--accent)" fill-opacity=".08" stroke="none"/><polyline points="${pts}" fill="none" stroke="${up ? "var(--up)" : "var(--down)"}" stroke-width="1.75" stroke-linejoin="round"/></svg>`;
+    };
+    const ro = new ResizeObserver(draw); ro.observe(box);
+  }
+
+  async function loadEly() {
+    try { paint(await HL.elyPools("top"), false); }
+    catch (e) { if (first) paint(S.pools, true); }
+  }
+  async function loadChart() {
+    let rows;
+    try { rows = await HL.elyCandles(CHART_POOL, "1h"); } catch (e) { rows = S.candles; }
+    HL.drawCandles($("pv-chart"), rows);
+    spark(rows);
+  }
+  async function loadPerps() {
+    const { live, rows } = await HL.markets();
+    if (live) count($("st-perps"), rows.length, n => Math.round(n).toString());
+    else $("st-perps").textContent = "170+";
+    $("mini-perps").innerHTML = rows.slice().sort((a, b) => b.vol - a.vol).slice(0, 3).map(r => live
+      ? `<div><span>${esc(r.coin)}-USD</span><span>${price(r.px)} <span class="${r.chg >= 0 ? "up" : "down"}">${pct(r.chg)}</span></span></div>`
+      : `<div><span>${esc(r.coin)}-USD</span><span class="muted">up to ${esc(r.maxLev)}x</span></div>`).join("");
+  }
+  async function loadPm() {
+    try {
+      const ev = (await HL.pmEvents("crypto")).filter(e => new Date(e.end) - Date.now() > 864e5 && e.markets.some(m => m.prices[0] > 0.02 && m.prices[0] < 0.98)).slice(0, 3);
+      $("mini-pm").innerHTML = ev.map(e => {
+        const m = e.markets.filter(m => m.prices[0] < 0.98).sort((x, y) => (y.prices[0] || 0) - (x.prices[0] || 0))[0];
+        const yes = e.markets.length > 1 ? m.label + " · " : "";
+        return `<div><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.title)}</span><span style="flex-shrink:0;white-space:nowrap">${esc(yes)}${Math.round((m.prices[0] || 0) * 100)}%</span></div>`;
+      }).join("");
+    } catch (err) { $("mini-pm").remove(); }
+  }
+  loadEly(); loadChart(); loadPerps(); loadPm();
+  setInterval(loadEly, 45000);
+}
+</script>
+</body>
+</html>

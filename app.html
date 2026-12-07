@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polysium App</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="claude:search" content="Trading app for Elysium and Hyperliquid: live perps market table, candle chart with order ticket, swap panel, wallet tracker showing positions and fills for any address, and a vaults page marked coming soon. Looks like a crypto exchange or DEX terminal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+body{font-size:15px}
+.nav .wrap{gap:18px}
+.tabs{display:flex;gap:4px;overflow-x:auto}
+.tabs a{text-decoration:none;color:var(--muted);padding:8px 12px;border-radius:8px;font-weight:500;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current=page]{color:var(--ink);background:var(--panel2)}
+.tabs .tag{font-size:10px;padding:0 6px}
+#connect{margin-left:auto}
+@media(max-width:760px){.nav .wrap{flex-wrap:wrap}.tabs{order:3;flex-basis:100%}}
+
+main{padding:20px max(3vw,12px) 48px;max-width:1440px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.card-h{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.card-h h2{font-size:18px;letter-spacing:-.01em}
+.card-b{padding:16px}
+.seg{display:inline-flex;background:var(--panel2);border-radius:8px;padding:3px}
+.seg button{border:0;background:none;font:inherit;color:var(--muted);padding:6px 12px;border-radius:6px;cursor:pointer;min-height:34px}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.empty{padding:48px 20px;text-align:center;color:var(--muted);display:grid;gap:8px;justify-items:center}
+.empty h3{color:var(--ink)}
+th[data-k]{cursor:pointer}
+th[data-k]:hover{color:var(--ink)}
+tbody tr[data-coin]{cursor:pointer}
+
+.perps{display:grid;grid-template-columns:220px minmax(0,1fr) 320px;gap:14px;align-items:start}
+@media(max-width:1180px){.perps{grid-template-columns:minmax(0,1fr) 320px}.perps .pick{display:none}}
+@media(max-width:820px){.perps{grid-template-columns:minmax(0,1fr)}}
+.pick .list{max-height:560px;overflow:auto}
+.pick .list button{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;font-size:13px;color:var(--ink);padding:10px 14px;cursor:pointer;text-align:left}
+.pick .list button[aria-pressed=true]{background:var(--panel2);font-weight:600}
+.pick input{width:100%;margin:0}
+.mk-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 22px;padding:16px}
+.mk-head strong{font-size:28px;font-weight:600}
+.mk-stats{display:flex;flex-wrap:wrap;gap:8px 26px;padding:0 16px 14px;font-size:12px;color:var(--muted)}
+.mk-stats b{display:block;color:var(--ink);font-weight:500;font-size:14px}
+.chartbox{position:relative;height:clamp(280px,42vh,460px);margin:0 8px 10px}
+.chartbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.ticket .card-b{display:grid;gap:14px}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--panel2);border-radius:8px;padding:3px}
+.side button{border:0;font:inherit;font-weight:600;min-height:40px;border-radius:6px;background:none;color:var(--muted);cursor:pointer}
+.side button.long[aria-pressed=true]{background:var(--up);color:#fff}
+.side button.short[aria-pressed=true]{background:var(--down);color:#fff}
+label.f{display:grid;gap:6px;font-size:13px;color:var(--muted)}
+label.f input{width:100%}
+.lev{display:flex;align-items:center;gap:12px}
+.lev input[type=range]{flex:1;min-height:auto;padding:0;accent-color:var(--accent);border:0;background:none}
+.sum{display:grid;gap:6px;font-size:13px}
+.sum div{display:flex;justify-content:space-between;gap:12px}
+.sum span:first-child{color:var(--muted)}
+.ticket .btn{width:100%;border-radius:10px}
+
+.swap{max-width:460px;margin:24px auto;display:grid;gap:8px}
+.sbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:8px}
+.sbox .row{display:flex;gap:10px;align-items:center}
+.sbox input{flex:1;border:0;background:none;font-family:var(--mono);font-size:26px;padding:0;min-height:44px}
+.sbox input:focus-visible{outline:none}
+.sbox select{border-radius:999px;font-weight:600}
+.flip{justify-self:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-size:18px;margin:-16px 0;position:relative;z-index:1}
+
+.track-form{display:flex;flex-wrap:wrap;gap:10px}
+.track-form input{flex:1 1 320px;font-family:var(--mono)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips button{font:inherit;font-size:13px;font-family:var(--mono);border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:34px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.kpis div{background:var(--panel);padding:14px 16px;font-size:12px;color:var(--muted)}
+.kpis b{display:block;font-size:20px;color:var(--ink);font-weight:500;margin-top:2px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.stack-gap{display:grid;gap:14px}
+
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:24px;max-width:440px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{margin-bottom:10px}
+dialog p{color:var(--muted);margin-bottom:10px}
+dialog .btn{margin-top:8px}
+.modes button{min-height:36px;font-weight:600}
+.pm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1px;background:var(--line)}
+.pm{background:var(--panel);padding:16px;display:flex;flex-direction:column;gap:12px}
+.pm h3{font-size:15px;line-height:1.35}
+.pm-row{display:grid;grid-template-columns:minmax(0,1fr) 90px 48px;gap:10px;align-items:center;font-size:13px}
+.pm-row span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm-bar{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden}
+.pm-bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.pm-row b{text-align:right;font-family:var(--mono);font-weight:500}
+.pm-f{margin-top:auto;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
+.pm-f a{margin-left:auto;color:var(--accent);text-decoration:none;font-weight:600}
+.banner{font-size:13px;color:var(--muted);padding:10px 14px;border:1px dashed var(--line);border-radius:8px;margin-bottom:14px;display:none}
+.banner.on{display:block}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="index.html" aria-label="Home">
+      <svg viewBox="6 5 448 488" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M 241 61.7 L 241 114.7 238.1 118.7 C 231.1 128.3, 224.5 132.5, 175 158.3 C 44.7 226.1, 39 229.3, 30.4 237.3 C 22.1 245, 14.2 256.2, 11.1 264.5 C 8.3 271.9, 7.9 338.2, 10.5 348.5 C 14.2 362.7, 23.1 372.8, 41 383.1 C 47.3 386.7, 58.8 393.4, 66.5 397.9 C 74.2 402.5, 92.2 413.1, 106.5 421.5 C 120.8 429.9, 146.4 445, 163.5 455 C 204.8 479.5, 221.3 489, 222.3 489 C 222.7 489, 223 466.3, 223 438.5 L 223 388.1 230.1 383 C 234.1 380.3, 243.6 374.6, 251.4 370.4 C 259.2 366.1, 271.8 359.2, 279.5 355 C 287.2 350.7, 305.2 340.8, 319.5 333 C 333.8 325.1, 351.4 315.5, 358.5 311.5 C 365.6 307.6, 381.6 298.8, 394 292 C 437.9 267.9, 442.6 264.5, 448.2 253.3 L 450.5 248.5 450.5 199.5 C 450.5 143.4, 451 147.1, 440.8 132.3 C 432.8 120.7, 428.1 117.3, 390.5 95.3 C 383.9 91.4, 363.9 79.7, 346 69.3 C 266.5 22.8, 244.9 10.3, 242.8 9.5 C 241.1 8.8, 241 11.7, 241 61.7 M 239.6 132.2 C 238.7 148.1, 235.3 180, 233.5 189.6 C 228.5 216.2, 217 231.5, 192.4 243.8 C 171.7 254.2, 126 264.9, 88.8 268.2 C 80.6 268.9, 74 269.7, 74 270 C 74 270.3, 77.7 271.3, 82.3 272.3 C 93.6 274.9, 114.1 281.8, 128.5 287.9 C 182.5 311.1, 214.4 340.9, 220.7 374.1 C 223 386.2, 223.1 386.3, 224.6 377.7 C 226.9 364.6, 233.9 334, 236.6 325 C 244.6 298.8, 258.4 283.4, 285.1 270.6 C 312.7 257.4, 336.7 251.5, 389.5 245.2 L 395.5 244.5 384.6 242.2 C 340.9 232.9, 298.1 212.3, 273.3 188.6 C 255.4 171.6, 246.2 154.3, 242.4 131 C 241.6 125.8, 240.7 121.4, 240.6 121.3 C 240.4 121.1, 240 126, 239.6 132.2"/></svg>
+      <span data-brand>Polysium</span>
+    </a>
+    <div class="seg modes" role="group" aria-label="Mode">
+      <button type="button" data-mode="spot" aria-pressed="true">Spot</button>
+      <button type="button" data-mode="perps" aria-pressed="false">Perps</button>
+      <button type="button" data-mode="predict" aria-pressed="false">Predict</button>
+    </div>
+    <nav class="tabs" id="subtabs" aria-label="Sections">
+    </nav>
+    <button class="btn btn-primary" id="connect" type="button">Connect wallet</button>
+  </div>
+</header>
+
+<main>
+  <p class="banner" id="sample-banner">Live prices are unavailable right now. Showing sample data.</p>
+
+  <!-- MARKETS -->
+  <section class="view" id="view-markets" aria-label="Markets">
+    <div class="card">
+      <div class="card-h">
+        <h2 id="mk-title" style="margin-right:auto">Elysium tokens</h2>
+        <div class="seg" role="group" aria-label="Market type" hidden>
+          <button type="button" aria-pressed="true" data-mt="elysium">Elysium tokens</button>
+          <button type="button" aria-pressed="false" data-mt="perps">Hyperliquid perps</button>
+        </div>
+        <input id="mk-search" type="search" placeholder="Search markets" aria-label="Search markets" style="width:min(260px,100%)">
+      </div>
+      <div id="mk-perps" class="scroll" hidden>
+        <table>
+          <thead><tr>
+            <th data-k="coin">Market</th>
+            <th class="r" data-k="px">Price</th>
+            <th class="r" data-k="chg">24h</th>
+            <th class="r" data-k="vol">24h volume</th>
+            <th class="r" data-k="oi">Open interest</th>
+            <th class="r" data-k="funding">Funding 1h</th>
+            <th class="r" data-k="maxLev">Max lev.</th>
+          </tr></thead>
+          <tbody id="mk-body"><tr><td colspan="7" class="muted">Loading markets…</td></tr></tbody>
+        </table>
+      </div>
+      <div id="mk-elysium">
+        <div class="card-h" style="border-bottom:0;padding-bottom:0">
+          <div class="seg" role="group" aria-label="Elysium list">
+            <button type="button" aria-pressed="true" data-el="top">Top volume</button>
+            <button type="button" aria-pressed="false" data-el="new">New pairs</button>
+          </div>
+          <label class="note" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="el-montra" style="min-height:auto;width:18px;height:18px"> Montra only</label>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead><tr>
+              <th>Pair</th><th>DEX</th><th class="r">Price</th><th class="r">24h</th><th class="r">24h volume</th>
+              <th class="r">Liquidity</th><th class="r">Market cap</th><th class="r">Buys / sells</th><th class="r">Age</th>
+            </tr></thead>
+            <tbody id="el-body"><tr><td colspan="9" class="muted">Loading Elysium pools…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PREDICT -->
+  <section class="view" id="view-predict" aria-label="Prediction markets">
+    <div class="card">
+      <div class="card-h">
+        <h2 style="margin-right:auto">Prediction markets</h2>
+        <div class="seg" role="group" aria-label="Category" id="pm-cats">
+          <button type="button" data-cat="" aria-pressed="true">Trending</button>
+          <button type="button" data-cat="crypto" aria-pressed="false">Crypto</button>
+          <button type="button" data-cat="politics" aria-pressed="false">Politics</button>
+          <button type="button" data-cat="sports" aria-pressed="false">Sports</button>
+          <button type="button" data-cat="economy" aria-pressed="false">Economy</button>
+        </div>
+        <input id="pm-search" type="search" placeholder="Search" aria-label="Search prediction markets" style="width:min(220px,100%)">
+      </div>
+      <div class="pm-grid" id="pm-grid"><p class="muted" style="padding:16px">Loading markets…</p></div>
+    </div>
+    <p class="note" style="margin-top:12px">Odds and volume from Polymarket. Trading prediction markets inside Polysium is coming soon.</p>
+  </section>
+
+  <!-- TOKEN TERMINAL -->
+  <section class="view" id="view-token" aria-label="Token">
+    <p style="margin-bottom:12px"><a href="#markets" class="note">← All Elysium tokens</a></p>
+    <div class="card">
+      <div class="mk-head">
+        <span id="tk-name" style="font-weight:600;font-size:18px">–</span><strong class="mono" id="tk-px">–</strong><span class="mono" id="tk-chg"></span>
+        <span class="tag" id="tk-dex"></span>
+        <div class="seg" role="group" aria-label="Chart interval" style="margin-left:auto">
+          <button type="button" data-tiv="15m" aria-pressed="false">15m</button>
+          <button type="button" data-tiv="1h" aria-pressed="true">1h</button>
+          <button type="button" data-tiv="4h" aria-pressed="false">4h</button>
+          <button type="button" data-tiv="1d" aria-pressed="false">1D</button>
+        </div>
+      </div>
+      <div class="mk-stats mono" id="tk-stats"></div>
+      <div class="chartbox"><canvas id="tk-chart"></canvas></div>
+      <div class="card-h" style="border-top:1px solid var(--line);border-bottom:0;font-size:13px">
+        <span class="muted">Token</span><code class="mono" id="tk-addr" style="font-size:13px;word-break:break-all"></code>
+        <button class="btn btn-ghost" type="button" id="tk-copy" style="min-height:36px;padding:0 14px;font-size:13px">Copy address</button>
+        <a class="btn btn-ghost" id="tk-ds" target="_blank" rel="noopener" style="min-height:36px;padding:0 14px;font-size:13px">DexScreener</a>
+        <a class="btn btn-primary" href="#swap" id="tk-swap" style="min-height:36px;padding:0 14px;font-size:13px;margin-left:auto">Swap</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- PERPS -->
+  <section class="view" id="view-perps" aria-label="Perps">
+    <div class="perps">
+      <div class="card pick">
+        <div class="card-b" style="padding:10px"><input id="pk-search" type="search" placeholder="Search" aria-label="Search markets"></div>
+        <div class="list mono" id="pk-list"></div>
+      </div>
+
+      <div class="stack-gap">
+        <div class="card">
+          <div class="mk-head"><span id="pp-coin" style="font-weight:600;font-size:18px">BTC-USD</span><strong class="mono" id="pp-px">–</strong><span class="mono" id="pp-chg"></span>
+            <div class="seg" role="group" aria-label="Chart interval" style="margin-left:auto">
+              <button type="button" data-iv="15m" aria-pressed="false">15m</button>
+              <button type="button" data-iv="1h" aria-pressed="true">1h</button>
+              <button type="button" data-iv="4h" aria-pressed="false">4h</button>
+              <button type="button" data-iv="1d" aria-pressed="false">1D</button>
+            </div>
+          </div>
+          <div class="mk-stats mono" id="pp-stats"></div>
+          <div class="chartbox"><canvas id="pp-chart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Your positions</h2><span class="note" id="pos-note"></span></div>
+          <div class="scroll" id="pos-body"><div class="empty"><p>Connect a wallet to see your Hyperliquid positions.</p></div></div>
+        </div>
+      </div>
+
+      <div class="card ticket">
+        <div class="card-h"><h2>Place order</h2><span class="note">Market</span></div>
+        <div class="card-b">
+          <div class="side" role="group" aria-label="Side">
+            <button type="button" class="long" aria-pressed="true" data-side="long">Long</button>
+            <button type="button" class="short" aria-pressed="false" data-side="short">Short</button>
+          </div>
+          <label class="f">Margin (USDC)<input id="t-size" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></label>
+          <label class="f">Leverage
+            <span class="lev"><input id="t-lev" type="range" min="1" max="40" value="5"><span class="mono" id="t-lev-v" style="min-width:3ch">5x</span></span>
+          </label>
+          <div class="sum mono">
+            <div><span>Position size</span><span id="t-pos">–</span></div>
+            <div><span>Size in coin</span><span id="t-coin">–</span></div>
+            <div><span>Mark price</span><span id="t-px">–</span></div>
+          </div>
+          <button class="btn btn-primary" type="button" id="t-go">Connect wallet</button>
+          <p class="note">Orders go to Hyperliquid. Funds stay in your Hyperliquid account.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SWAP -->
+  <section class="view" id="view-swap" aria-label="Swap">
+    <div class="swap">
+      <h2 style="font-size:24px;margin-bottom:8px">Swap</h2>
+      <div class="sbox">
+        <span class="note">You pay</span>
+        <div class="row"><input id="s-in" type="number" inputmode="decimal" placeholder="0.00" aria-label="Amount to pay"><select id="s-from" aria-label="Token to pay"></select></div>
+      </div>
+      <button class="flip" type="button" id="s-flip" aria-label="Switch tokens">↓</button>
+      <div class="sbox">
+        <span class="note">You get</span>
+        <div class="row"><input id="s-out" type="text" placeholder="0.00" readonly aria-label="Amount to receive"><select id="s-to" aria-label="Token to receive"></select></div>
+      </div>
+      <div class="sbox sum mono" style="font-size:13px">
+        <div><span>Rate</span><span id="s-rate">–</span></div>
+        <div><span>Best pool</span><span id="s-pool">–</span></div>
+        <div><span>HyperCore order book</span><span style="color:var(--accent)">Soon</span></div>
+      </div>
+      <button class="btn btn-primary" type="button" disabled style="border-radius:12px;min-height:52px">Swaps open soon</button>
+      <p class="note" style="text-align:center">Live quotes from Elysium pools.</p>
+    </div>
+  </section>
+
+  <!-- WALLETS -->
+  <section class="view" id="view-wallets" aria-label="Wallets">
+    <div class="card">
+      <div class="card-b">
+        <h2 style="font-size:24px;margin-bottom:6px">Wallet tracker</h2>
+        <p class="note" style="margin-bottom:14px">Paste any address to see its Hyperliquid positions and recent fills.</p>
+        <form class="track-form" id="track-form">
+          <input id="track-addr" placeholder="0x…" aria-label="Wallet address" autocomplete="off" spellcheck="false">
+          <button class="btn btn-primary" type="submit">Track</button>
+        </form>
+        <div class="chips" id="watch"></div>
+      </div>
+    </div>
+    <div id="track-out"></div>
+    <div class="card" style="margin-top:14px">
+      <div class="card-h"><h2>Elysium leaderboard</h2><span class="tag soon">Soon</span></div>
+      <div class="empty"><p>The most profitable Elysium wallets, ranked by realised PnL. Copy any of them with your own limits.</p></div>
+    </div>
+  </section>
+
+  <!-- VAULTS -->
+  <section class="view" id="view-vaults" aria-label="Vaults">
+    <div class="card">
+      <div class="empty" style="padding:72px 20px">
+        <span class="tag soon">Soon</span>
+        <h3 style="font-size:24px">Vaults trade the HyperCore order book</h3>
+        <p style="max-width:520px">On-chain strategy vaults on Elysium. Strategy vaults on Elysium that trade the HyperCore order book directly. Deposits open with a small cap that grows as each vault proves itself.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <h3 id="dlg-t"></h3>
+  <p id="dlg-p"></p>
+  <button class="btn btn-primary" type="button" id="dlg-x">Got it</button>
+</dialog>
+
+<script src="assets/config.js"></script>
+<script src="assets/hl.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

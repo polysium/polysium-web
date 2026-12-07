@@ -1,0 +1,78 @@
+/*
+VOICE: a trader's tool, terse and exact; numbers do the talking.
+IDEA: a trading desk screen, the product itself is the hero picture.
+PICTURE: a live app window (markets, chart, swap) on a full-width cobalt field.
+COLOUR and TYPE: paper white + ink, cobalt field, green/red only for price moves; Geist + Geist Mono.
+LAYOUT: copy band, then the product window, then plain ruled sections down to the footer.
+*/
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#f5f4ef,#0d0e10);
+  --panel:light-dark(#ffffff,#15171b);
+  --panel2:light-dark(#efeee8,#1b1e23);
+  --ink:light-dark(#111214,#ecebe6);
+  --muted:light-dark(#5b5d62,#9b9ea4);
+  --line:light-dark(#dddbd2,#262930);
+  --accent:light-dark(#2443e6,#7189ff);
+  --accent-ink:#ffffff;
+  --field:#1c34c4;
+  --up:light-dark(#0a8a66,#2fc79a);
+  --down:light-dark(#cf3a2f,#ff6b5f);
+  --r:10px;
+  --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Geist",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+h1,h2,h3{margin:0;line-height:1.08;text-wrap:balance;letter-spacing:-.02em}
+h1{font-size:clamp(36px,5.4vw,58px);font-weight:650}
+h2{font-size:clamp(28px,3.4vw,40px);font-weight:620}
+h3{font-size:18px;font-weight:600;letter-spacing:-.01em}
+p{margin:0}
+.num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.up{color:var(--up)}.down{color:var(--down)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(40px,6vw,96px) max(5vw,16px)}
+.scroll{overflow-x:auto}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid transparent;font:inherit;font-weight:600;font-size:15px;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+.btn-primary{background:var(--ink);color:var(--bg)}
+.btn-primary:hover{background:var(--accent);color:var(--accent-ink)}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn-ghost:hover{border-color:var(--ink)}
+.btn[disabled],.btn[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tag.live{color:var(--up);border-color:color-mix(in srgb,var(--up) 40%,transparent)}
+.tag.soon{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:24px;padding:10px max(5vw,16px);max-width:none}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;text-decoration:none;letter-spacing:-.02em}
+.logo svg{width:24px;height:26px}
+.nav-links{display:flex;gap:22px;margin-left:auto;font-size:15px}
+.nav-links a{text-decoration:none;color:var(--muted)}
+.nav-links a:hover{color:var(--ink)}
+@media(max-width:760px){.nav-links{display:none}.nav .btn{margin-left:auto}}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:13px}
+td{padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th.r,td.r{text-align:right}
+tbody tr:hover{background:var(--panel2)}
+
+/* forms */
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px}
+input::placeholder{color:var(--muted)}
+.note{font-size:13px;color:var(--muted)}
+.sample{font-size:13px;color:var(--muted);display:none}
+.sample.on{display:block}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

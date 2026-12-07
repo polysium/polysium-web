@@ -1,0 +1,35 @@
+// Project settings. Change the brand name and fill the Elysium values here;
+// every page reads from this file.
+window.APP_CONFIG = {
+  brand: "Polysium",
+
+  links: {
+    x: "#",          // https://x.com/<handle>
+    telegram: "#",   // https://t.me/<group>
+    docs: "#",
+    github: "#",
+    appStore: "",    // leave empty until the iOS app is live
+    playStore: ""    // leave empty until the Android app is live
+  },
+
+  // Token. Leave contract empty until launch on Montra.
+  token: {
+    symbol: "TBA",
+    contract: ""
+  },
+
+  // Elysium network. Chain ID 99901 confirmed via eth_chainId on the Kinetiq RPC.
+  elysium: {
+    chainId: 99901,
+    name: "Elysium",
+    rpcUrl: "https://rpc.elysium.kinetiq.xyz",
+    explorer: "",
+    routerAddress: "" // our swap router, filled after deployment
+  },
+
+  hyperliquid: {
+    api: "https://api.hyperliquid.xyz/info",
+    builderAddress: "", // builder code wallet for perps fees
+    builderFeeTenthsBp: 0
+  }
+};

@@ -1,0 +1,484 @@
+{
+  const C = window.APP_CONFIG;
+  const { esc, price, pct, usd, fundingHr, fundingApr, short, age } = HL;
+  const $ = id => document.getElementById(id);
+
+  document.querySelectorAll("[data-brand]").forEach(el => el.textContent = C.brand);
+  document.title = C.brand + " App";
+
+  const state = { el: { kind: "top", rows: [], montra: false, failed: false }, pool: null, tiv: "1h", rows: [], live: true, sortK: "vol", sortDir: -1, coin: "BTC", iv: "1h", side: "long", addr: null };
+
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  // ---------- dialog ----------
+  const dlg = $("dlg");
+  function say(title, text) {
+    $("dlg-t").textContent = title;
+    $("dlg-p").textContent = text;
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+  }
+  $("dlg-x").addEventListener("click", () => dlg.close ? dlg.close() : dlg.removeAttribute("open"));
+
+  // ---------- routing ----------
+  const VIEWS = ["markets", "token", "swap", "vaults", "perps", "perp-markets", "wallets", "predict"];
+  const MODE = { markets: "spot", token: "spot", swap: "spot", vaults: "spot", perps: "perps", "perp-markets": "perps", wallets: "perps", predict: "predict" };
+  const TABS = {
+    spot: [["markets", "Tokens"], ["swap", "Swap"], ["vaults", "Vaults", "Soon"]],
+    perps: [["perps", "Trade"], ["perp-markets", "Markets"], ["wallets", "Wallets"]],
+    predict: [["predict", "Markets"]]
+  };
+  const HOME = { spot: "markets", perps: "perps", predict: "predict" };
+  document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => {
+    const m = b.dataset.mode;
+    location.hash = store.get("last-" + m, HOME[m]);
+  }));
+  function route() {
+    const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "markets";
+    const mode = MODE[v];
+    if (v !== "token") store.set("last-" + mode, v);
+    document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+    $("subtabs").innerHTML = TABS[mode].map(([h, n, t]) => `<a href="#${h}">${n}${t ? ` <span class="tag soon">${t}</span>` : ""}</a>`).join("");
+    $("subtabs").style.display = TABS[mode].length < 2 ? "none" : "";
+    const shown = v === "perp-markets" ? "markets" : v;
+    VIEWS.filter(n => n !== "perp-markets").forEach(n => $("view-" + n).classList.toggle("on", n === shown));
+    if (shown === "markets") {
+      const perps = v === "perp-markets";
+      $("mk-perps").hidden = !perps;
+      $("mk-elysium").hidden = perps;
+      $("mk-title").textContent = perps ? "Hyperliquid perps" : "Elysium tokens";
+    }
+    if (v === "predict") loadPredict();
+    const cur = v === "token" ? "markets" : v;
+    document.querySelectorAll("#subtabs a").forEach(a => {
+      if (a.getAttribute("href") === "#" + cur) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    if (v === "perps") loadChart();
+    if (v === "token") loadToken();
+  }
+  window.addEventListener("hashchange", route);
+
+  // ---------- markets ----------
+  const sortRows = rows => rows.slice().sort((a, b) => {
+    const x = a[state.sortK], y = b[state.sortK];
+    return (typeof x === "string" ? x.localeCompare(y) : x - y) * state.sortDir;
+  });
+
+  function renderMarkets() {
+    const q = $("mk-search").value.trim().toUpperCase();
+    const rows = sortRows(state.rows).filter(r => !q || r.coin.toUpperCase().includes(q));
+    $("mk-body").innerHTML = rows.length ? rows.map(r => `
+      <tr data-coin="${esc(r.coin)}">
+        <td><b>${esc(r.coin)}</b><span class="muted">-USD</span></td>
+        <td class="r num">${price(r.px)}</td>
+        <td class="r num ${r.chg >= 0 ? "up" : "down"}">${pct(r.chg)}</td>
+        <td class="r num">${usd(r.vol)}</td>
+        <td class="r num">${usd(r.oi)}</td>
+        <td class="r num ${r.funding >= 0 ? "" : "down"}" title="${fundingApr(r.funding)} a year">${fundingHr(r.funding)}</td>
+        <td class="r num">${esc(r.maxLev)}x</td>
+      </tr>`).join("") : `<tr><td colspan="7" class="muted">No market matches “${esc(q)}”.</td></tr>`;
+  }
+
+  document.querySelectorAll("th[data-k]").forEach(th => th.addEventListener("click", () => {
+    const k = th.dataset.k;
+    state.sortDir = state.sortK === k ? -state.sortDir : (k === "coin" ? 1 : -1);
+    state.sortK = k;
+    renderMarkets();
+  }));
+  $("mk-search").addEventListener("input", () => { renderMarkets(); renderEly(); });
+  $("mk-body").addEventListener("click", e => {
+    const tr = e.target.closest("tr[data-coin]");
+    if (!tr) return;
+    selectCoin(tr.dataset.coin);
+    location.hash = "perps";
+  });
+
+  // ---------- predict (Polymarket) ----------
+  const pm = { cat: "", rows: [], failed: false };
+  const pctOdds = p => (p * 100 < 1 && p > 0 ? "<1" : Math.round(p * 100)) + "%";
+  const endDay = iso => { const d = new Date(iso); return isNaN(d) ? "" : "Ends " + d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: d.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined }); };
+  function pmRows(e) {
+    const main = e.markets.slice().sort((a, b) => b.vol - a.vol)[0];
+    const yn = main.outcomes.join() === "Yes,No";
+    if (e.markets.length === 1 || (!e.neg && !yn)) {
+      const m = main;
+      return m.outcomes.map((o, i) => ({ label: o, p: m.prices[i] || 0 }));
+    }
+    return e.markets.map(m => ({ label: m.label, p: m.prices[0] || 0 })).sort((a, b) => b.p - a.p);
+  }
+  function renderPredict() {
+    const grid = $("pm-grid");
+    if (pm.failed && !pm.rows.length) { grid.innerHTML = `<p class="muted" style="padding:16px;background:var(--panel)">Couldn't reach Polymarket right now. Try again in a minute.</p>`; return; }
+    const q = $("pm-search").value.trim().toLowerCase();
+    const rows = pm.rows.filter(e => !q || e.title.toLowerCase().includes(q) || e.markets.some(m => m.label.toLowerCase().includes(q)));
+    if (!rows.length) { grid.innerHTML = `<p class="muted" style="padding:16px;background:var(--panel)">${pm.rows.length ? "No market matches your search." : "Loading markets…"}</p>`; return; }
+    grid.innerHTML = rows.map(e => {
+      const all = pmRows(e), top = all.slice(0, 3), more = all.length - top.length;
+      return `<article class="pm">
+        <h3>${esc(e.title)}</h3>
+        <div style="display:grid;gap:8px">${top.map(r => `<div class="pm-row"><span title="${esc(r.label)}">${esc(r.label)}</span><span class="pm-bar"><i style="width:${Math.max(1, Math.round(r.p * 100))}%"></i></span><b>${pctOdds(r.p)}</b></div>`).join("")}
+        ${more > 0 ? `<span class="note">+${more} more</span>` : ""}</div>
+        <div class="pm-f"><span>${usd(e.vol24)} today</span><span>${usd(e.vol)} total</span><span>${esc(endDay(e.end))}</span>
+          <a href="https://polymarket.com/event/${encodeURIComponent(e.slug)}" target="_blank" rel="noopener">Open ↗</a></div>
+      </article>`;
+    }).join("");
+  }
+  let pmReq = 0;
+  async function loadPredict() {
+    const id = ++pmReq;
+    try { const rows = await HL.pmEvents(pm.cat); if (id !== pmReq) return; pm.rows = rows; pm.failed = false; }
+    catch (e) { if (id !== pmReq) return; pm.failed = true; }
+    renderPredict();
+  }
+  document.querySelectorAll("[data-cat]").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("[data-cat]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    pm.cat = b.dataset.cat; pm.rows = []; renderPredict(); loadPredict();
+  }));
+  $("pm-search").addEventListener("input", renderPredict);
+
+  document.querySelectorAll("[data-mt]").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("[data-mt]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    const perps = b.dataset.mt === "perps";
+    $("mk-perps").hidden = !perps;
+    $("mk-elysium").hidden = perps;
+  }));
+
+  // ---------- Elysium tokens ----------
+  function renderEly() {
+    const body = $("el-body");
+    if (state.el.failed && !state.el.rows.length) {
+      body.innerHTML = `<tr><td colspan="9" class="muted">Couldn't reach the Elysium data feed. Retrying in a minute.</td></tr>`;
+      return;
+    }
+    const q = $("mk-search").value.trim().toUpperCase();
+    const rows = state.el.rows.filter(r => (!state.el.montra || r.dexId === "montra") && (!q || r.name.toUpperCase().includes(q)));
+    body.innerHTML = rows.length ? rows.map(r => `
+      <tr data-pool="${esc(r.pool)}" style="cursor:pointer">
+        <td><b>${esc(r.name)}</b></td>
+        <td class="muted">${esc(r.dex)}</td>
+        <td class="r num">$${price(r.px)}</td>
+        <td class="r num ${r.chg >= 0 ? "up" : "down"}">${pct(r.chg)}</td>
+        <td class="r num">${usd(r.vol)}</td>
+        <td class="r num">${usd(r.liq)}</td>
+        <td class="r num">${r.fdv ? usd(r.fdv) : "–"}</td>
+        <td class="r num"><span class="up">${esc(r.buys)}</span> / <span class="down">${esc(r.sells)}</span></td>
+        <td class="r num muted">${age(r.created)}</td>
+      </tr>`).join("") : `<tr><td colspan="9" class="muted">${state.el.rows.length ? "No pair matches this filter." : "Loading Elysium pools…"}</td></tr>`;
+  }
+  async function loadEly() {
+    try {
+      state.el.rows = await HL.elyPools(state.el.kind);
+      state.el.failed = false;
+      buildSwapTokens();
+    } catch (e) { state.el.failed = true; }
+    renderEly();
+  }
+  document.querySelectorAll("[data-el]").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("[data-el]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    state.el.kind = b.dataset.el; state.el.rows = [];
+    renderEly(); loadEly();
+  }));
+  $("el-montra").addEventListener("change", e => { state.el.montra = e.target.checked; renderEly(); });
+  $("el-body").addEventListener("click", e => {
+    const tr = e.target.closest("tr[data-pool]");
+    if (!tr) return;
+    state.pool = tr.dataset.pool; store.set("pool", state.pool);
+    location.hash = "token";
+  });
+
+  // ---------- token terminal ----------
+  let tokReq = 0, curTok = null;
+  async function loadToken() {
+    if (!state.pool) { location.hash = "markets"; return; }
+    const id = ++tokReq;
+    try {
+      const [t, c] = await Promise.all([HL.elyPool(state.pool), HL.elyCandles(state.pool, state.tiv)]);
+      if (id !== tokReq) return;
+      curTok = t;
+      $("tk-name").textContent = t.name;
+      $("tk-px").textContent = "$" + price(t.px);
+      $("tk-chg").textContent = pct(t.chg); $("tk-chg").className = "mono " + (t.chg >= 0 ? "up" : "down");
+      $("tk-dex").textContent = t.dex;
+      $("tk-stats").innerHTML = `
+        <span>24h volume<b>${usd(t.vol)}</b></span><span>Liquidity<b>${usd(t.liq)}</b></span>
+        <span>Market cap<b>${t.fdv ? usd(t.fdv) : "–"}</b></span>
+        <span>24h buys / sells<b><span class="up">${esc(t.buys)}</span> / <span class="down">${esc(t.sells)}</span></b></span>
+        <span>Pair age<b>${age(t.created)}</b></span>`;
+      $("tk-addr").textContent = t.token;
+      $("tk-ds").href = "https://dexscreener.com/elysium/" + encodeURIComponent(t.pool);
+      if (c.length) HL.drawCandles($("tk-chart"), c);
+    } catch (e) {
+      $("tk-stats").innerHTML = `<span>Couldn't load this pair right now. Try again in a minute.</span>`;
+    }
+  }
+  document.querySelectorAll("[data-tiv]").forEach(b => b.addEventListener("click", () => {
+    state.tiv = b.dataset.tiv;
+    document.querySelectorAll("[data-tiv]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    loadToken();
+  }));
+  $("tk-copy").addEventListener("click", async () => {
+    if (!curTok) return;
+    try { await navigator.clipboard.writeText(curTok.token); $("tk-copy").textContent = "Copied"; }
+    catch (e) { $("tk-copy").textContent = "Select and copy"; }
+    setTimeout(() => { $("tk-copy").textContent = "Copy address"; }, 1500);
+  });
+  $("tk-swap").addEventListener("click", () => {
+    if (curTok && swapTok.has(curTok.symbol)) {
+      $("s-to").value = curTok.symbol;
+      if ($("s-from").value === curTok.symbol) $("s-from").value = "USDC";
+      quote();
+    }
+  });
+
+
+  // ---------- perps ----------
+  const cur = () => state.rows.find(r => r.coin === state.coin) || state.rows[0];
+
+  function renderPicker() {
+    const q = $("pk-search").value.trim().toUpperCase();
+    const rows = state.rows.slice().sort((a, b) => b.vol - a.vol).filter(r => !q || r.coin.toUpperCase().includes(q));
+    $("pk-list").innerHTML = rows.map(r =>
+      `<button type="button" data-coin="${esc(r.coin)}" aria-pressed="${r.coin === state.coin}"><span>${esc(r.coin)}</span><span class="${r.chg >= 0 ? "up" : "down"}">${pct(r.chg)}</span></button>`).join("");
+  }
+  $("pk-search").addEventListener("input", renderPicker);
+  $("pk-list").addEventListener("click", e => {
+    const b = e.target.closest("button[data-coin]");
+    if (b) selectCoin(b.dataset.coin);
+  });
+
+  function renderHead() {
+    const r = cur();
+    if (!r) return;
+    $("pp-coin").textContent = r.coin + "-USD";
+    $("pp-px").textContent = price(r.px);
+    $("pp-chg").textContent = pct(r.chg);
+    $("pp-chg").className = "mono " + (r.chg >= 0 ? "up" : "down");
+    $("pp-stats").innerHTML = `
+      <span>24h volume<b>${usd(r.vol)}</b></span>
+      <span>Open interest<b>${usd(r.oi)}</b></span>
+      <span>Funding 1h<b>${fundingHr(r.funding)}</b></span>
+      <span>Funding APR<b>${fundingApr(r.funding)}</b></span>
+      <span>Max leverage<b>${esc(r.maxLev)}x</b></span>`;
+    const lev = $("t-lev");
+    lev.max = r.maxLev;
+    if (+lev.value > r.maxLev) lev.value = r.maxLev;
+    updateTicket();
+  }
+
+  function selectCoin(coin) {
+    state.coin = coin;
+    store.set("coin", coin);
+    renderPicker();
+    renderHead();
+    loadChart();
+  }
+
+  const HOURS = { "15m": 24, "1h": 96, "4h": 24 * 20, "1d": 24 * 120 };
+  let chartReq = 0;
+  async function loadChart() {
+    const r = cur();
+    if (!r || !$("view-perps").classList.contains("on")) return;
+    const id = ++chartReq;
+    const c = await HL.candles(r.coin, state.iv, HOURS[state.iv]);
+    if (id !== chartReq) return;
+    HL.drawCandles($("pp-chart"), c.rows);
+  }
+  document.querySelectorAll("[data-iv]").forEach(b => b.addEventListener("click", () => {
+    state.iv = b.dataset.iv;
+    document.querySelectorAll("[data-iv]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    loadChart();
+  }));
+
+  // ticket
+  document.querySelectorAll("[data-side]").forEach(b => b.addEventListener("click", () => {
+    state.side = b.dataset.side;
+    document.querySelectorAll("[data-side]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    updateTicket();
+  }));
+  function updateTicket() {
+    const r = cur();
+    const m = parseFloat($("t-size").value) || 0;
+    const lev = +$("t-lev").value;
+    $("t-lev-v").textContent = lev + "x";
+    $("t-px").textContent = r ? price(r.px) : "–";
+    $("t-pos").textContent = m ? usd(m * lev) : "–";
+    $("t-coin").textContent = m && r ? (m * lev / r.px).toPrecision(5) + " " + r.coin : "–";
+    const go = $("t-go");
+    go.textContent = !state.addr ? "Connect wallet" : "Enable trading";
+    go.style.background = state.addr ? (state.side === "long" ? "var(--up)" : "var(--down)") : "";
+    go.style.color = state.addr ? "#fff" : "";
+  }
+  $("t-size").addEventListener("input", updateTicket);
+  $("t-lev").addEventListener("input", updateTicket);
+  $("t-go").addEventListener("click", () => {
+    if (!state.addr) return connect();
+    say("One-click trading is coming",
+      "You'll approve a trading key once. It can open and close positions but can never withdraw. Until it's live, you can follow markets and your positions here.");
+  });
+
+  // ---------- wallet ----------
+  async function connect() {
+    const eth = window.ethereum;
+    if (!eth) {
+      say("No wallet found", "Install Rabby or MetaMask in this browser, then try again. On phones, use the mobile app once it's out: it has a wallet built in.");
+      return;
+    }
+    try {
+      const [a] = await eth.request({ method: "eth_requestAccounts" });
+      setAddr(a);
+    } catch (e) {
+      say("Wallet not connected", "The request was rejected or closed. Nothing was signed.");
+    }
+  }
+  function setAddr(a) {
+    state.addr = a ? a.toLowerCase() : null;
+    $("connect").textContent = state.addr ? short(state.addr) : "Connect wallet";
+    updateTicket();
+    loadPositions();
+  }
+  $("connect").addEventListener("click", () => {
+    if (!state.addr) return connect();
+    $("track-addr").value = state.addr;
+    location.hash = "wallets";
+    track(state.addr);
+  });
+  if (window.ethereum && window.ethereum.on) {
+    window.ethereum.on("accountsChanged", a => setAddr(a[0]));
+    window.ethereum.request({ method: "eth_accounts" }).then(a => a[0] && setAddr(a[0])).catch(() => {});
+  }
+
+  function positionsTable(st) {
+    const ps = (st.assetPositions || []).map(p => p.position).filter(p => +p.szi !== 0);
+    if (!ps.length) return `<div class="empty"><p>No open positions.</p></div>`;
+    return `<table><thead><tr><th>Market</th><th class="r">Size</th><th class="r">Value</th><th class="r">Entry</th><th class="r">Liq. price</th><th class="r">Lev.</th><th class="r">Unrealised PnL</th></tr></thead><tbody>` +
+      ps.map(p => {
+        const sz = +p.szi, pnl = +p.unrealizedPnl;
+        return `<tr><td><b>${esc(p.coin)}</b> <span class="${sz > 0 ? "up" : "down"}">${sz > 0 ? "Long" : "Short"}</span></td>
+          <td class="r num">${esc(Math.abs(sz))}</td><td class="r num">${usd(+p.positionValue)}</td>
+          <td class="r num">${price(+p.entryPx)}</td><td class="r num">${p.liquidationPx ? price(+p.liquidationPx) : "–"}</td>
+          <td class="r num">${esc(p.leverage ? p.leverage.value : "–")}x</td>
+          <td class="r num ${pnl >= 0 ? "up" : "down"}">${pnl >= 0 ? "+" : ""}${usd(pnl)}</td></tr>`;
+      }).join("") + `</tbody></table>`;
+  }
+
+  async function loadPositions() {
+    const out = $("pos-body");
+    if (!state.addr) { out.innerHTML = `<div class="empty"><p>Connect a wallet to see your Hyperliquid positions.</p></div>`; $("pos-note").textContent = ""; return; }
+    out.innerHTML = `<div class="empty"><p>Loading…</p></div>`;
+    try {
+      const { state: st } = await HL.account(state.addr);
+      $("pos-note").textContent = "Account value " + usd(+st.marginSummary.accountValue);
+      out.innerHTML = positionsTable(st);
+    } catch (e) {
+      out.innerHTML = `<div class="empty"><p>Couldn't reach Hyperliquid. Try again in a moment.</p></div>`;
+    }
+  }
+
+  // ---------- wallet tracker ----------
+  const isAddr = a => /^0x[0-9a-fA-F]{40}$/.test(a);
+  let watch = store.get("watch", []);
+  function renderWatch() {
+    $("watch").innerHTML = watch.map(a => `<button type="button" data-a="${esc(a)}">${esc(short(a))}</button>`).join("");
+  }
+  $("watch").addEventListener("click", e => {
+    const b = e.target.closest("button[data-a]");
+    if (b) { $("track-addr").value = b.dataset.a; track(b.dataset.a); }
+  });
+  $("track-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const a = $("track-addr").value.trim();
+    if (!isAddr(a)) { $("track-out").innerHTML = `<div class="card" style="margin-top:14px"><div class="empty"><p>That doesn't look like a wallet address. It should start with 0x and be 42 characters long.</p></div></div>`; return; }
+    track(a);
+  });
+
+  async function track(a) {
+    a = a.toLowerCase();
+    watch = [a, ...watch.filter(x => x !== a)].slice(0, 8);
+    store.set("watch", watch);
+    renderWatch();
+    const out = $("track-out");
+    out.innerHTML = `<div class="card" style="margin-top:14px"><div class="empty"><p>Loading ${esc(short(a))}…</p></div></div>`;
+    try {
+      const { state: st, fills } = await HL.account(a);
+      const ms = st.marginSummary;
+      const fillRows = fills.length ? `<table><thead><tr><th>Time</th><th>Market</th><th>Side</th><th class="r">Price</th><th class="r">Size</th><th class="r">Closed PnL</th></tr></thead><tbody>` +
+        fills.map(f => {
+          const pnl = +f.closedPnl;
+          return `<tr><td class="num muted">${esc(new Date(f.time).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</td>
+            <td><b>${esc(f.coin)}</b></td><td class="${f.side === "B" ? "up" : "down"}">${f.side === "B" ? "Buy" : "Sell"}</td>
+            <td class="r num">${price(+f.px)}</td><td class="r num">${esc(f.sz)}</td>
+            <td class="r num ${pnl > 0 ? "up" : pnl < 0 ? "down" : "muted"}">${pnl ? usd(pnl) : "–"}</td></tr>`;
+        }).join("") + `</tbody></table>` : `<div class="empty"><p>No fills yet.</p></div>`;
+      out.innerHTML = `
+        <div class="card" style="margin-top:14px">
+          <div class="card-h"><h2 class="mono">${esc(short(a))}</h2><span class="note">Hyperliquid account</span></div>
+          <div class="kpis mono">
+            <div>Account value<b>${usd(+ms.accountValue)}</b></div>
+            <div>Position value<b>${usd(+ms.totalNtlPos)}</b></div>
+            <div>Margin used<b>${usd(+ms.totalMarginUsed)}</b></div>
+            <div>Withdrawable<b>${usd(+st.withdrawable)}</b></div>
+          </div>
+          <div class="scroll">${positionsTable(st)}</div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <div class="card-h"><h2>Recent fills</h2><span class="note">Last 25</span></div>
+          <div class="scroll">${fillRows}</div>
+        </div>`;
+    } catch (e) {
+      out.innerHTML = `<div class="card" style="margin-top:14px"><div class="empty"><p>Couldn't load this wallet from Hyperliquid. Try again in a moment.</p></div></div>`;
+    }
+  }
+
+  // ---------- swap (live indicative quotes from Elysium pools) ----------
+  const swapTok = new Map();
+  function buildSwapTokens() {
+    const keep = [$("s-from").value, $("s-to").value];
+    state.el.rows.forEach(r => {
+      if (!r.px || !r.symbol) return;
+      const cur = swapTok.get(r.symbol);
+      if (!cur || r.liq > cur.liq) swapTok.set(r.symbol, r);
+    });
+    const names = [...swapTok.keys()].sort((x, y) => swapTok.get(y).liq - swapTok.get(x).liq);
+    const opts = names.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join("");
+    $("s-from").innerHTML = opts; $("s-to").innerHTML = opts;
+    $("s-from").value = swapTok.has(keep[0]) ? keep[0] : (swapTok.has("USDC") ? "USDC" : names[0]);
+    $("s-to").value = swapTok.has(keep[1]) ? keep[1] : (swapTok.has("WHYPE") ? "WHYPE" : names[1]);
+    quote();
+  }
+  function quote() {
+    const f = swapTok.get($("s-from").value), t = swapTok.get($("s-to").value);
+    const amt = parseFloat($("s-in").value);
+    if (!f || !t) { $("s-rate").textContent = "–"; $("s-pool").textContent = "–"; return; }
+    const r = f.px / t.px;
+    $("s-rate").textContent = `1 ${f.symbol} ≈ ${price(r)} ${t.symbol}`;
+    $("s-pool").textContent = `${t.name} · ${t.dex}`;
+    $("s-out").value = amt > 0 ? price(amt * r) : "";
+  }
+  $("s-flip").addEventListener("click", () => {
+    const f = $("s-from").value; $("s-from").value = $("s-to").value; $("s-to").value = f; quote();
+  });
+  ["s-in", "s-from", "s-to"].forEach(id => $(id).addEventListener("input", quote));
+
+  // ---------- boot ----------
+  async function boot() {
+    renderWatch();
+    state.pool = store.get("pool", null);
+    loadEly();
+    setInterval(loadEly, 60000);
+    state.coin = store.get("coin", "BTC");
+    route();
+    const { live, rows } = await HL.markets();
+    state.live = live; state.rows = rows;
+    $("sample-banner").classList.toggle("on", !live);
+    if (!rows.find(r => r.coin === state.coin)) state.coin = "BTC";
+    renderMarkets(); renderPicker(); renderHead(); loadChart();
+    setInterval(async () => {
+      const m = await HL.markets();
+      if (!m.live) return;
+      state.rows = m.rows; renderMarkets(); renderHead();
+    }, 15000);
+  }
+  boot();
+}
