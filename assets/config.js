@@ -23,8 +23,9 @@ window.APP_CONFIG = {
     chainId: 99901,
     name: "Elysium",
     rpcUrl: "https://rpc.elysium.kinetiq.xyz",
-    explorer: "",
-    routerAddress: "" // our swap router, filled after deployment
+    explorer: "https://elyscan.live",
+    feeReceiver: "", // wallet that receives the swap fee; swaps carry no fee while empty
+    feeBps: 2        // 2 = 0.02% of the amount received
   },
 
   hyperliquid: {

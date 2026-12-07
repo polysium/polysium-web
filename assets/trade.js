@@ -59,7 +59,7 @@ window.TRADE = (() => {
     let s = (+x).toFixed(8).replace(/0+$/, "").replace(/\.$/, "");
     return s === "-0" ? "0" : s;
   };
-  const roundPx = (px, szDec) => +(+(+px).toPrecision(5)).toFixed(Math.max(0, 6 - szDec));
+  const roundPx = (px, szDec, maxDec = 6) => +(+(+px).toPrecision(5)).toFixed(Math.max(0, maxDec - szDec));
   const roundSz = (sz, szDec) => +(+sz).toFixed(szDec);
 
   // ---------- agent key storage ----------
@@ -152,20 +152,29 @@ window.TRADE = (() => {
 
   // Place an entry order (market or limit) with optional take profit / stop loss attached.
   // kind: "market" | "limit". tp/sl are trigger prices (numbers) or null.
-  async function place(user, { asset, szDec, isBuy, sz, mark, kind = "market", limitPx, tp, sl, slippage = 0.03 }) {
+  async function place(user, { asset, szDec, isBuy, sz, mark, kind = "market", limitPx, tp, sl, slippage = 0.03, spot = false }) {
+    const D = spot ? 8 : 6;
     const size = roundSz(sz, szDec);
     if (!(size > 0)) throw new Error("Order size is too small for this market.");
-    const px = kind === "limit" ? roundPx(limitPx, szDec) : roundPx(mark * (isBuy ? 1 + slippage : 1 - slippage), szDec);
+    const px = kind === "limit" ? roundPx(limitPx, szDec, D) : roundPx(mark * (isBuy ? 1 + slippage : 1 - slippage), szDec, D);
     const orders = [{ a: asset, b: isBuy, p: wire(px), s: wire(size), r: false, t: { limit: { tif: kind === "limit" ? "Gtc" : "Ioc" } } }];
     const trig = (trigPx, tpsl) => {
-      const t = roundPx(trigPx, szDec);
-      const lim = roundPx(t * (isBuy ? 0.9 : 1.1), szDec); // closing side, 10% slippage cap like Hyperliquid's own UI
+      const t = roundPx(trigPx, szDec, D);
+      const lim = roundPx(t * (isBuy ? 0.9 : 1.1), szDec, D); // closing side, 10% slippage cap like Hyperliquid's own UI
       orders.push({ a: asset, b: !isBuy, p: wire(lim), s: wire(size), r: true, t: { trigger: { isMarket: true, triggerPx: wire(t), tpsl } } });
     };
     if (tp) trig(tp, "tp");
     if (sl) trig(sl, "sl");
     const action = withBuilder({ type: "order", orders, grouping: orders.length > 1 ? "normalTpsl" : "na" });
     return firstErr(await l1(user, action))[0];
+  }
+
+  // Move USDC between the perps and spot balances of the same Hyperliquid account (signed by the main wallet).
+  async function transfer(eth, user, amount, toPerp) {
+    const amt = (Math.ceil(amount * 100) / 100).toFixed(2);
+    return userSign(eth, user, { type: "usdClassTransfer", amount: amt, toPerp, nonce: Date.now() },
+      [{ name: "hyperliquidChain", type: "string" }, { name: "amount", type: "string" }, { name: "toPerp", type: "bool" }, { name: "nonce", type: "uint64" }],
+      "HyperliquidTransaction:UsdClassTransfer");
   }
 
   async function cancel(user, list) { // list: [{a, o}]
@@ -186,5 +195,5 @@ window.TRADE = (() => {
     return firstErr(await l1(user, withBuilder(action)))[0];
   }
 
-  return { ready, enable, setLeverage, market, place, cancel, pack, wire, roundPx, roundSz, builder: BUILDER, feeRate: FEE_RATE, _l1: l1 };
+  return { ready, enable, setLeverage, market, place, cancel, transfer, pack, wire, roundPx, roundSz, builder: BUILDER, feeRate: FEE_RATE, _l1: l1 };
 })();

@@ -23,10 +23,10 @@
   $("dlg-x").addEventListener("click", () => dlg.close ? dlg.close() : dlg.removeAttribute("open"));
 
   // ---------- routing ----------
-  const VIEWS = ["markets", "token", "swap", "vaults", "perps", "perp-markets", "wallets", "predict"];
-  const MODE = { markets: "spot", token: "spot", swap: "spot", vaults: "spot", perps: "perps", "perp-markets": "perps", wallets: "perps", predict: "predict" };
+  const VIEWS = ["markets", "token", "spot-hl", "swap", "vaults", "perps", "perp-markets", "wallets", "predict"];
+  const MODE = { markets: "spot", token: "spot", "spot-hl": "spot", swap: "spot", vaults: "spot", perps: "perps", "perp-markets": "perps", wallets: "perps", predict: "predict" };
   const TABS = {
-    spot: [["markets", "Tokens"], ["swap", "Swap"], ["vaults", "Vaults", "Soon"]],
+    spot: [["markets", "Elysium"], ["spot-hl", "Hyperliquid"], ["swap", "Swap"], ["vaults", "Vaults", "Soon"]],
     perps: [["perps", "Trade"], ["perp-markets", "Markets"], ["wallets", "Wallets"]],
     predict: [["predict", "Markets"]]
   };
@@ -42,8 +42,9 @@
     document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
     $("subtabs").innerHTML = TABS[mode].map(([h, n, t]) => `<a href="#${h}">${n}${t ? ` <span class="tag soon">${t}</span>` : ""}</a>`).join("");
     $("subtabs").style.display = TABS[mode].length < 2 ? "none" : "";
-    const shown = v === "perp-markets" ? "markets" : v;
-    VIEWS.filter(n => n !== "perp-markets").forEach(n => $("view-" + n).classList.toggle("on", n === shown));
+    const shown = v === "perp-markets" ? "markets" : v === "spot-hl" ? "perps" : v;
+    if (v === "perps" || v === "spot-hl") setKind(v === "spot-hl" ? "spot" : "perp");
+    VIEWS.filter(n => n !== "perp-markets" && n !== "spot-hl").forEach(n => $("view-" + n).classList.toggle("on", n === shown));
     if (shown === "markets") {
       const perps = v === "perp-markets";
       $("mk-perps").hidden = !perps;
@@ -55,7 +56,7 @@
     document.querySelectorAll("#subtabs a").forEach(a => {
       if (a.getAttribute("href") === "#" + cur) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
-    if (v === "perps") loadChart();
+    if (v === "perps" || v === "spot-hl") loadChart();
     if (v === "token") loadToken();
   }
   window.addEventListener("hashchange", route);
@@ -224,23 +225,45 @@
     catch (e) { $("tk-copy").textContent = "Select and copy"; }
     setTimeout(() => { $("tk-copy").textContent = "Copy address"; }, 1500);
   });
-  $("tk-swap").addEventListener("click", () => {
-    if (curTok && swapTok.has(curTok.symbol)) {
-      $("s-to").value = curTok.symbol;
-      if ($("s-from").value === curTok.symbol) $("s-from").value = "USDC";
-      quote();
-    }
+  $("tk-swap").addEventListener("click", e => {
+    e.preventDefault();
+    if (curTok && curTok.token) swapTo(curTok.token, curTok.symbol, curTok.dec);
+    location.hash = "swap";
   });
 
 
   // ---------- perps ----------
-  const cur = () => state.rows.find(r => r.coin === state.coin) || state.rows[0];
+  state.kind = "perp"; state.spot = []; state.bal = [];
+  const list = () => state.kind === "spot" ? state.spot : state.rows;
+  const spot = () => state.kind === "spot";
+  const cur = () => list().find(r => r.coin === state.coin) || list()[0];
+  const nameOf = c => { const r = state.spot.find(x => x.coin === c); return r ? r.name : c; };
+  const balOf = coin => { const b = state.bal.find(x => x.coin === coin); return b ? Math.max(0, +b.total - +b.hold) : 0; };
+  function setKind(k) {
+    const changed = state.kind !== k;
+    state.kind = k;
+    state.coin = store.get(k === "spot" ? "spotCoin" : "coin", k === "spot" ? "@107" : "BTC");
+    if (list().length && !list().find(r => r.coin === state.coin)) state.coin = list()[0].coin;
+    const S = k === "spot";
+    $("t-long").textContent = S ? "Buy" : "Long";
+    $("t-short").textContent = S ? "Sell" : "Short";
+    $("t-size-l").textContent = S ? "Amount (USDC)" : "Margin (USDC)";
+    $("t-lev-f").style.display = S ? "none" : "";
+    $("t-tpsl-l").style.display = S ? "none" : "";
+    $("t-tpsl-f").style.display = !S && $("t-tpsl").checked ? "" : "none";
+    $("t-pos-l").textContent = S ? "Total" : "Position size";
+    $("t-coin-l").textContent = S ? "Amount in coin" : "Size in coin";
+    $("acct-pos-l").textContent = S ? "Balances" : "Positions";
+    
+    if (changed) { $("t-size").value = ""; $("t-limit").value = ""; msg(""); }
+    renderPicker(); renderHead(); loadPositions();
+  }
 
   function renderPicker() {
     const q = $("pk-search").value.trim().toUpperCase();
-    const rows = state.rows.slice().sort((a, b) => b.vol - a.vol).filter(r => !q || r.coin.toUpperCase().includes(q));
+    const rows = list().slice().sort((a, b) => b.vol - a.vol).filter(r => !q || (r.name || r.coin).toUpperCase().includes(q));
     $("pk-list").innerHTML = rows.map(r =>
-      `<button type="button" data-coin="${esc(r.coin)}" aria-pressed="${r.coin === state.coin}"><span>${esc(r.coin)}</span><span class="${r.chg >= 0 ? "up" : "down"}">${pct(r.chg)}</span></button>`).join("");
+      `<button type="button" data-coin="${esc(r.coin)}" aria-pressed="${r.coin === state.coin}"><span>${esc(r.spot ? r.base : r.coin)}</span><span class="${r.chg >= 0 ? "up" : "down"}">${pct(r.chg)}</span></button>`).join("");
   }
   $("pk-search").addEventListener("input", renderPicker);
   $("pk-list").addEventListener("click", e => {
@@ -251,10 +274,15 @@
   function renderHead() {
     const r = cur();
     if (!r) return;
-    $("pp-coin").textContent = r.coin + "-USD";
+    $("pp-coin").textContent = r.spot ? r.name : r.coin + "-USD";
     $("pp-px").textContent = price(r.px);
     $("pp-chg").textContent = pct(r.chg);
     $("pp-chg").className = "mono " + (r.chg >= 0 ? "up" : "down");
+    if (r.spot) {
+      $("pp-stats").innerHTML = `<span>24h volume<b>${usd(r.vol)}</b></span><span>Market cap<b>${r.mcap ? usd(r.mcap) : "–"}</b></span><span>Market<b>Hyperliquid spot</b></span>`;
+      updateTicket();
+      return;
+    }
     $("pp-stats").innerHTML = `
       <span>24h volume<b>${usd(r.vol)}</b></span>
       <span>Open interest<b>${usd(r.oi)}</b></span>
@@ -269,7 +297,7 @@
 
   function selectCoin(coin) {
     state.coin = coin;
-    store.set("coin", coin);
+    store.set(spot() ? "spotCoin" : "coin", coin);
     renderPicker();
     renderHead();
     loadChart();
@@ -300,7 +328,7 @@
   function updateTicket() {
     const r = cur();
     const m = parseFloat($("t-size").value) || 0;
-    const lev = +$("t-lev").value;
+    const lev = spot() ? 1 : +$("t-lev").value;
     const isLim = state.ot === "limit";
     const lp = parseFloat($("t-limit").value) || 0;
     const ref = isLim && lp ? lp : r ? r.px : 0;
@@ -310,14 +338,23 @@
     $("t-lev-v").textContent = lev + "x";
     $("t-px").textContent = r ? price(r.px) : "–";
     $("t-pos").textContent = m ? usd(m * lev) : "–";
-    $("t-coin").textContent = m && ref ? (m * lev / ref).toPrecision(5) + " " + r.coin : "–";
-    $("t-avail").textContent = state.avail == null ? "–" : usd(state.avail);
+    $("t-coin").textContent = m && ref ? (m * lev / ref).toPrecision(5) + " " + (r.spot ? r.base : r.coin) : "–";
+    if (spot()) {
+      const sell = state.side === "short";
+      $("t-avail").textContent = !state.addr ? "–" : sell && r ? `${+balOf(r.base).toPrecision(6)} ${r.base}` : usd(balOf("USDC"));
+      const need = !sell && m > balOf("USDC") ? m - balOf("USDC") : 0;
+      $("t-move").style.display = state.addr && need > 0 && state.avail > 0 ? "" : "none";
+      $("t-move").textContent = "Move " + usd(Math.min(need, state.avail || 0)) + " USDC from perps";
+    } else {
+      $("t-move").style.display = "none";
+      $("t-avail").textContent = state.avail == null ? "–" : usd(state.avail);
+    }
     $("t-fee-row").style.display = TRADE.builder ? "" : "none";
     $("t-fee").textContent = m ? TRADE.feeRate + " · " + usd(m * lev * parseFloat(TRADE.feeRate) / 100) : TRADE.feeRate;
     const go = $("t-go");
     const on = state.addr && TRADE.ready(state.addr);
     go.disabled = !!state.busy;
-    go.textContent = state.busy ? state.busy : !state.addr ? "Connect wallet" : !on ? "Enable trading" : (state.side === "long" ? "Long " : "Short ") + (r ? r.coin : "");
+    go.textContent = state.busy ? state.busy : !state.addr ? "Connect wallet" : !on ? "Enable trading" : spot() ? (state.side === "long" ? "Buy " : "Sell ") + (r ? r.base : "") : (state.side === "long" ? "Long " : "Short ") + (r ? r.coin : "");
     go.style.background = state.addr ? (state.side === "long" ? "var(--up)" : "var(--down)") : "";
     go.style.color = state.addr ? "#fff" : "";
   }
@@ -371,9 +408,10 @@
     if (!state.addr) return connect();
     if (!TRADE.ready(state.addr)) return enableTrading();
     const r = cur();
+    if (!r || r.asset == null) return msg("Live prices are needed to trade. Try again in a moment.", "err");
+    if (r.spot) return spotOrder(r);
     const margin = parseFloat($("t-size").value) || 0;
     const lev = Math.min(+$("t-lev").value, r.maxLev);
-    if (!r || r.asset == null) return msg("Live prices are needed to trade. Try again in a moment.", "err");
     if (margin * lev < 10) return msg("Orders must be worth at least $10.", "err");
     if (state.avail != null && margin > state.avail) return msg("That's more than your available margin (" + usd(state.avail) + ").", "err");
     const isBuy = state.side === "long";
@@ -404,6 +442,50 @@
       updateTicket();
     }
   });
+  async function spotOrder(r) {
+    const amt = parseFloat($("t-size").value) || 0;
+    const isBuy = state.side === "long";
+    const isLim = state.ot === "limit";
+    const lp = parseFloat($("t-limit").value) || 0;
+    if (isLim && !lp) return msg("Enter a limit price.", "err");
+    if (amt < 10) return msg("Orders must be worth at least $10.", "err");
+    const ref = isLim ? lp : r.px;
+    let sz = amt / ref;
+    if (isBuy && amt > balOf("USDC")) return msg(`You have ${usd(balOf("USDC"))} USDC in spot. Move USDC from perps or lower the amount.`, "err");
+    if (!isBuy) {
+      const have = balOf(r.base);
+      if (sz > have * 1.0001) return msg(`You have ${+have.toPrecision(6)} ${r.base}.`, "err");
+      const f = Math.pow(10, r.szDec);
+      sz = Math.floor(Math.min(sz, have) * f) / f;
+    }
+    msg("");
+    try {
+      const st = await busy("Sending…", () => TRADE.place(state.addr, { asset: r.asset, szDec: r.szDec, isBuy, sz, mark: r.px, kind: state.ot, limitPx: lp, spot: true }));
+      const f = st && st.filled;
+      msg(f ? `${isBuy ? "Bought" : "Sold"} ${f.totalSz} ${r.base} at ${price(+f.avgPx)}.` : st && st.resting ? `Limit order placed at ${price(lp)}.` : "Order sent.", "ok");
+      $("t-size").value = ""; updateTicket();
+      setTimeout(loadPositions, 1200);
+    } catch (e) { msg(niceErr(e), "err"); updateTicket(); }
+  }
+  $("t-max").addEventListener("click", e => {
+    e.preventDefault();
+    const r = cur();
+    if (!state.addr || !r) return;
+    let v = spot() ? (state.side === "long" ? balOf("USDC") : balOf(r.base) * r.px) : state.avail || 0;
+    $("t-size").value = v > 0 ? Math.floor(v * 100) / 100 : "";
+    updateTicket();
+  });
+  $("t-move").addEventListener("click", async () => {
+    const need = Math.min((parseFloat($("t-size").value) || 0) - balOf("USDC"), state.avail || 0);
+    if (!(need > 0)) return;
+    msg("Approve the transfer in your wallet.");
+    try {
+      await busy("Waiting for wallet…", () => TRADE.transfer(window.ethereum, state.addr, need, false));
+      msg("USDC moved to your spot balance.", "ok");
+      setTimeout(loadPositions, 800);
+    } catch (e) { msg(niceErr(e), "err"); }
+  });
+
   async function closePosition(coin, szi) {
     const r = state.rows.find(x => x.coin === coin);
     if (!r || r.asset == null || !TRADE.ready(state.addr)) return say("Enable trading first", "Open the Perps tab and press Enable trading, then you can close positions here.");
@@ -418,13 +500,13 @@
     const out = $("ord-body");
     if (!state.addr) { state.orders = []; out.innerHTML = `<div class="empty"><p>Connect a wallet to see your open orders.</p></div>`; $("ord-n").textContent = ""; $("ord-all").hidden = true; return; }
     try {
-      const list = (await HL.post({ type: "frontendOpenOrders", user: state.addr })).filter(o => !String(o.coin).startsWith("@"));
+      const list = (await HL.post({ type: "frontendOpenOrders", user: state.addr })).filter(o => spot() ? state.spot.some(x => x.coin === o.coin) : state.rows.some(x => x.coin === o.coin));
       state.orders = list;
       $("ord-n").textContent = list.length ? list.length : "";
       $("ord-all").hidden = !list.length || state.acct !== "ord";
       out.innerHTML = !list.length ? `<div class="empty"><p>No open orders.</p></div>` :
         `<table><thead><tr><th>Market</th><th>Type</th><th class="r">Size</th><th class="r">Price</th><th class="r">Trigger</th><th class="r">Placed</th><th></th></tr></thead><tbody>` +
-        list.map(o => `<tr><td><b>${esc(o.coin)}</b> <span class="${o.side === "B" ? "up" : "down"}">${o.side === "B" ? "Buy" : "Sell"}</span></td>
+        list.map(o => `<tr><td><b>${esc(nameOf(o.coin))}</b> <span class="${o.side === "B" ? "up" : "down"}">${o.side === "B" ? "Buy" : "Sell"}</span></td>
           <td>${esc(OT[o.orderType] || o.orderType || "Limit")}${o.reduceOnly ? ' <span class="note">reduce</span>' : ""}</td>
           <td class="r num">${esc(+o.sz === 0 && o.origSz ? o.origSz : o.sz)}</td>
           <td class="r num">${o.isTrigger && /Market/.test(o.orderType || "") ? "Market" : price(+o.limitPx)}</td>
@@ -437,7 +519,7 @@
   }
   async function cancelOrders(list) {
     if (!TRADE.ready(state.addr)) return say("Enable trading first", "Press Enable trading in the order panel, then you can cancel orders here.");
-    const assetOf = c => (state.rows.find(x => x.coin === c) || {}).asset;
+    const assetOf = c => (list().find(x => x.coin === c) || {}).asset;
     const items = list.map(o => ({ a: assetOf(o.coin), o: +o.oid })).filter(x => x.a != null);
     try { await TRADE.cancel(state.addr, items); }
     catch (e) { say("Couldn't cancel", niceErr(e)); }
@@ -487,6 +569,7 @@
     $("connect").textContent = state.addr ? short(state.addr) : "Connect wallet";
     updateTicket();
     loadPositions();
+    swapBalances(); renderSwap();
   }
   $("connect").addEventListener("click", () => {
     if (!state.addr) return connect();
@@ -518,7 +601,24 @@
     if (!state.addr) { state.avail = null; out.innerHTML = `<div class="empty"><p>Connect a wallet to see your Hyperliquid positions.</p></div>`; $("pos-note").textContent = ""; return; }
     out.innerHTML = `<div class="empty"><p>Loading…</p></div>`;
     try {
-      const { state: st } = await HL.account(state.addr);
+      const [{ state: st }, bal] = await Promise.all([HL.account(state.addr), HL.spotBalances(state.addr).catch(() => [])]);
+      state.bal = bal;
+      if (spot()) {
+        state.avail = +st.withdrawable;
+        const rows = bal.filter(b => +b.total > 0).map(b => {
+          const m = state.spot.find(x => x.base === b.coin);
+          return { ...b, px: b.coin === "USDC" ? 1 : m ? m.px : 0 };
+        }).sort((a, b) => b.total * b.px - a.total * a.px);
+        const total = rows.reduce((s, b) => s + b.total * b.px, 0);
+        $("pos-note").textContent = "Spot value " + usd(total);
+        $("pos-n").textContent = rows.length ? rows.length : "";
+        out.innerHTML = !rows.length ? `<div class="empty"><p>No spot balances. Move USDC from perps to start trading spot.</p></div>` :
+          `<table><thead><tr><th>Coin</th><th class="r">Total</th><th class="r">Available</th><th class="r">Value</th></tr></thead><tbody>` +
+          rows.map(b => `<tr><td><b>${esc(b.coin)}</b></td><td class="r num">${esc(+(+b.total).toPrecision(8))}</td><td class="r num">${esc(+(b.total - b.hold).toPrecision(8))}</td><td class="r num">${b.px ? usd(b.total * b.px) : "–"}</td></tr>`).join("") + `</tbody></table>`;
+        updateTicket();
+        loadOrders();
+        return;
+      }
       $("pos-note").textContent = "Account value " + usd(+st.marginSummary.accountValue);
       state.avail = +st.withdrawable;
       updateTicket();
@@ -586,35 +686,178 @@
     }
   }
 
-  // ---------- swap (live indicative quotes from Elysium pools) ----------
-  const swapTok = new Map();
-  function buildSwapTokens() {
+  // ---------- swap (Elysium, best route via KyberSwap) ----------
+  const NAT = SWAP.NATIVE.toLowerCase();
+  const sw = { tokens: new Map(), q: null, qid: 0, slip: 50, busy: null, err: "", bal: {}, loading: false };
+  const DEF = [
+    { address: NAT, symbol: "HYPE", dec: 18, liq: 3e12 },
+    { address: "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65", symbol: "USDC", dec: 6, liq: 2e12 },
+    { address: "0xba876237b0f021a6c6d852d6c26e107997cc5e81", symbol: "WHYPE", dec: 18, liq: 1e12 }
+  ];
+  const tokAddr = a => /^0x0{40}$/i.test(a) ? NAT : a.toLowerCase();
+  function addTok(t) {
+    const a = tokAddr(t.address), cur = sw.tokens.get(a);
+    if (!cur) sw.tokens.set(a, { ...t, address: a });
+    else { if (t.liq > (cur.liq || 0)) cur.liq = t.liq; if (cur.dec == null && t.dec != null) cur.dec = t.dec; }
+    return sw.tokens.get(a);
+  }
+  function renderSwapOptions() {
     const keep = [$("s-from").value, $("s-to").value];
-    state.el.rows.forEach(r => {
-      if (!r.px || !r.symbol) return;
-      const cur = swapTok.get(r.symbol);
-      if (!cur || r.liq > cur.liq) swapTok.set(r.symbol, r);
-    });
-    const names = [...swapTok.keys()].sort((x, y) => swapTok.get(y).liq - swapTok.get(x).liq);
-    const opts = names.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join("");
+    const list = [...sw.tokens.values()].sort((x, y) => (y.liq || 0) - (x.liq || 0));
+    const seen = {}; list.forEach(t => { seen[t.symbol] = (seen[t.symbol] || 0) + 1; });
+    const opts = list.map(t => `<option value="${esc(t.address)}">${esc(t.symbol)}${seen[t.symbol] > 1 && t.address !== NAT ? " · " + esc(t.address.slice(0, 6)) : ""}</option>`).join("");
     $("s-from").innerHTML = opts; $("s-to").innerHTML = opts;
-    $("s-from").value = swapTok.has(keep[0]) ? keep[0] : (swapTok.has("USDC") ? "USDC" : names[0]);
-    $("s-to").value = swapTok.has(keep[1]) ? keep[1] : (swapTok.has("WHYPE") ? "WHYPE" : names[1]);
-    quote();
+    $("s-from").value = sw.tokens.has(keep[0]) ? keep[0] : DEF[1].address;
+    $("s-to").value = sw.tokens.has(keep[1]) ? keep[1] : NAT;
   }
-  function quote() {
-    const f = swapTok.get($("s-from").value), t = swapTok.get($("s-to").value);
-    const amt = parseFloat($("s-in").value);
-    if (!f || !t) { $("s-rate").textContent = "–"; $("s-pool").textContent = "–"; return; }
-    const r = f.px / t.px;
-    $("s-rate").textContent = `1 ${f.symbol} ≈ ${price(r)} ${t.symbol}`;
-    $("s-pool").textContent = `${t.name} · ${t.dex}`;
-    $("s-out").value = amt > 0 ? price(amt * r) : "";
+  function buildSwapTokens() {
+    DEF.forEach(addTok);
+    state.el.rows.forEach(r => { if (r.token && r.symbol) addTok({ address: r.token, symbol: r.symbol, dec: r.dec, liq: r.liq }); });
+    renderSwapOptions();
+    if (!sw.q) quoteSoon();
   }
-  $("s-flip").addEventListener("click", () => {
-    const f = $("s-from").value; $("s-from").value = $("s-to").value; $("s-to").value = f; quote();
+  async function needDec(t) {
+    if (t.dec == null) { const i = await SWAP.tokenInfo(t.address); t.dec = i.dec; if (t.symbol === "TOKEN") t.symbol = i.symbol; }
+    return t;
+  }
+  async function swapTo(addr, symbol, dec) {
+    const t = addTok({ address: addr, symbol: symbol || "TOKEN", dec: dec == null ? null : dec, liq: 0 });
+    renderSwapOptions();
+    $("s-to").value = t.address;
+    if ($("s-from").value === t.address) $("s-from").value = DEF[1].address;
+    sw.q = null; quoteSoon(); swapBalances();
+  }
+  const DEXN = { "ramses-v3": "Ramses v3", "ramses-v2": "Ramses", "uniswap-v4": "Uniswap v4", "uniswapv3": "Uniswap v3", "uniswap-v3": "Uniswap v3", "uniswap-v2": "Uniswap v2", "uniswap": "Uniswap", "aerodrome": "Aerodrome", "aerodrome-cl": "Aerodrome CL", "montra": "Montra" };
+  const dexName = x => DEXN[x] || x.split("-").map(w => /^v\d/.test(w) ? w : w[0].toUpperCase() + w.slice(1)).join(" ");
+  const fmtAmt = v => !isFinite(v) ? "–" : v === 0 ? "0" : v < 0.0001 ? "<0.0001" : v >= 1 ? (+v.toFixed(v >= 1000 ? 2 : 4)).toLocaleString("en-US", { maximumFractionDigits: 4 }) : (+v.toPrecision(4)).toString();
+
+  let qTimer = 0;
+  function quoteSoon() { clearTimeout(qTimer); qTimer = setTimeout(getQuote, 350); sw.loading = !!parseFloat($("s-in").value); renderSwap(); }
+  async function getQuote() {
+    const id = ++sw.qid;
+    const fi = sw.tokens.get($("s-from").value), to = sw.tokens.get($("s-to").value);
+    const amt = $("s-in").value.trim();
+    sw.err = ""; sw.q = null;
+    if (!fi || !to || !(parseFloat(amt) > 0)) { sw.loading = false; renderSwap(); return; }
+    if (fi.address === to.address) { sw.loading = false; sw.err = "Pick two different tokens."; renderSwap(); return; }
+    try {
+      await Promise.all([needDec(fi), needDec(to)]);
+      const wei = SWAP.toWei(amt, fi.dec);
+      const d = await SWAP.quote(fi.address === NAT ? SWAP.NATIVE : fi.address, to.address === NAT ? SWAP.NATIVE : to.address, wei);
+      if (id !== sw.qid) return;
+      sw.q = { d, fi, to, wei, at: Date.now() };
+    } catch (e) { if (id !== sw.qid) return; sw.err = e.message || "Couldn't get a quote."; }
+    sw.loading = false;
+    renderSwap();
+  }
+  function renderSwap() {
+    const fi = sw.tokens.get($("s-from").value), to = sw.tokens.get($("s-to").value);
+    const q = sw.q, rs = q && q.d.routeSummary;
+    const outV = rs ? SWAP.fromWei(rs.amountOut, q.to.dec) : 0;
+    const inV = q ? SWAP.fromWei(q.wei, q.fi.dec) : 0;
+    $("s-out").value = rs ? fmtAmt(outV) : "";
+    $("s-rate").textContent = rs && inV ? `1 ${q.fi.symbol} = ${fmtAmt(outV / inV)} ${q.to.symbol}` : "–";
+    $("s-route").textContent = rs ? [...new Set(rs.route.flat().map(h => dexName(h.exchange)))].join(" + ") : "–";
+    $("s-min").textContent = rs ? `${fmtAmt(outV * (1 - sw.slip / 10000))} ${q.to.symbol}` : "–";
+    $("s-gas").textContent = rs && rs.gasUsd ? "$" + (+rs.gasUsd < 0.01 ? "<0.01" : (+rs.gasUsd).toFixed(2)) : "–";
+    $("s-fee-row").style.display = SWAP.feeBps ? "" : "none";
+    $("s-fee").textContent = (SWAP.feeBps / 100) + "%";
+    // balances
+    const bi = fi && sw.bal[fi.address], bo = to && sw.bal[to.address];
+    $("s-bal-in").hidden = !(state.addr && fi && bi != null && fi.dec != null);
+    if (!$("s-bal-in").hidden) $("s-bal-in").textContent = "Balance " + fmtAmt(SWAP.fromWei(bi, fi.dec)) + " · Max";
+    $("s-bal-out").textContent = state.addr && to && bo != null && to.dec != null ? "Balance " + fmtAmt(SWAP.fromWei(bo, to.dec)) : "";
+    // button
+    const go = $("s-go");
+    let label = "Swap", dis = false;
+    if (sw.busy) { label = sw.busy; dis = true; }
+    else if (!state.addr) label = "Connect wallet";
+    else if (!(parseFloat($("s-in").value) > 0)) { label = "Enter an amount"; dis = true; }
+    else if (sw.loading) { label = "Finding the best route…"; dis = true; }
+    else if (!q) { label = sw.err ? "No route" : "Enter an amount"; dis = true; }
+    else if (bi != null && bi < q.wei) { label = "Not enough " + q.fi.symbol; dis = true; }
+    go.textContent = label; go.disabled = dis;
+    const m = $("s-msg");
+    if (sw.err && !sw.busy) { m.textContent = sw.err; m.className = "note err"; }
+    else if (m.className.includes("err") && !sw.err) { m.textContent = ""; m.className = "note"; }
+  }
+  async function swapBalances() {
+    if (!state.addr) { sw.bal = {}; return renderSwap(); }
+    const ids = [$("s-from").value, $("s-to").value].filter(Boolean);
+    await Promise.all(ids.map(async a => {
+      try { sw.bal[a] = await SWAP.balance(state.addr, a === NAT ? SWAP.NATIVE : a); } catch (e) {}
+    }));
+    renderSwap();
+  }
+  function smsg(t, kind) { $("s-msg").innerHTML = t; $("s-msg").className = "note" + (kind ? " " + kind : ""); }
+  async function doSwap() {
+    const q = sw.q;
+    if (!q) return;
+    const eth = window.ethereum;
+    if (!eth) return say("No wallet found", "Install Rabby or MetaMask in this browser, then try again.");
+    const fi = q.fi, to = q.to, owner = state.addr;
+    try {
+      sw.busy = "Switch to Elysium in your wallet…"; renderSwap(); smsg("");
+      await SWAP.ensureChain(eth);
+      sw.busy = "Preparing…"; renderSwap();
+      const tx = await SWAP.build(q.d.routeSummary, owner, sw.slip);
+      if (fi.address !== NAT) {
+        const have = await SWAP.allowance(owner, fi.address, tx.routerAddress);
+        if (have < q.wei) {
+          sw.busy = `Approve ${fi.symbol} in your wallet…`; renderSwap();
+          smsg(`One-time approval so the swap can use your ${esc(fi.symbol)}. Only this amount is approved.`);
+          await SWAP.approve(eth, owner, fi.address, tx.routerAddress, q.wei);
+        }
+      }
+      sw.busy = "Confirm the swap in your wallet…"; renderSwap();
+      const hash = await SWAP.send(eth, { from: owner, to: tx.routerAddress, data: tx.data, value: "0x" + BigInt(tx.transactionValue || 0).toString(16) });
+      sw.busy = "Swapping…"; renderSwap();
+      smsg(`Sent. <a href="${SWAP.txUrl(hash)}" target="_blank" rel="noopener">View transaction ↗</a>`);
+      await SWAP.wait(hash);
+      smsg(`Swapped ${esc(fmtAmt(SWAP.fromWei(q.wei, fi.dec)))} ${esc(fi.symbol)} for about ${esc(fmtAmt(SWAP.fromWei(tx.amountOut, to.dec)))} ${esc(to.symbol)}. <a href="${SWAP.txUrl(hash)}" target="_blank" rel="noopener">View ↗</a>`, "ok");
+      $("s-in").value = ""; sw.q = null;
+    } catch (e) {
+      const t = (e && e.message) || "";
+      smsg(/rejected|denied|4001/i.test(t + (e && e.code)) ? "Cancelled in your wallet." : esc(t || "Swap failed. Try again."), "err");
+    } finally {
+      sw.busy = null; renderSwap(); swapBalances();
+    }
+  }
+  $("s-go").addEventListener("click", () => {
+    if (sw.busy) return;
+    if (!state.addr) return connect();
+    if (sw.q && Date.now() - sw.q.at > 30000) { getQuote(); return smsg("Price updated. Check the new quote and press Swap again."); }
+    doSwap();
   });
-  ["s-in", "s-from", "s-to"].forEach(id => $(id).addEventListener("input", quote));
+  $("s-flip").addEventListener("click", () => {
+    const f = $("s-from").value; $("s-from").value = $("s-to").value; $("s-to").value = f;
+    sw.q = null; quoteSoon(); swapBalances();
+  });
+  $("s-in").addEventListener("input", quoteSoon);
+  ["s-from", "s-to"].forEach(id => $(id).addEventListener("change", () => { sw.q = null; quoteSoon(); swapBalances(); }));
+  $("s-bal-in").addEventListener("click", () => {
+    const fi = sw.tokens.get($("s-from").value), b = sw.bal[fi && fi.address];
+    if (b == null) return;
+    let v = SWAP.fromWei(b, fi.dec);
+    if (fi.address === NAT) v = Math.max(0, v - 0.01); // leave HYPE for gas
+    $("s-in").value = v > 0 ? +v.toPrecision(10) : ""; quoteSoon();
+  });
+  document.querySelectorAll("[data-slip]").forEach(b => b.addEventListener("click", () => {
+    sw.slip = +b.dataset.slip;
+    document.querySelectorAll("[data-slip]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    renderSwap();
+  }));
+  $("s-custom").addEventListener("input", async () => {
+    const a = $("s-custom").value.trim();
+    if (!SWAP.isAddr(a)) return;
+    try {
+      const i = await SWAP.tokenInfo(a);
+      await swapTo(i.address, i.symbol, i.dec);
+      $("s-custom").value = ""; smsg(`Added ${esc(i.symbol)}.`, "ok");
+    } catch (e) { smsg(esc(e.message), "err"); }
+  });
+  DEF.forEach(addTok); renderSwapOptions();
+  setInterval(() => { if (!sw.busy && $("view-swap").classList.contains("on") && parseFloat($("s-in").value) > 0 && !document.hidden) getQuote(); }, 20000);
 
   // ---------- boot ----------
   async function boot() {
@@ -629,10 +872,21 @@
     $("sample-banner").classList.toggle("on", !live);
     if (!rows.find(r => r.coin === state.coin)) state.coin = "BTC";
     renderMarkets(); renderPicker(); renderHead(); loadChart();
+    const loadSpot = async () => {
+      try {
+        state.spot = await HL.spotMarkets();
+        if (spot()) {
+          if (!state.spot.find(r => r.coin === state.coin)) state.coin = (state.spot[0] || {}).coin;
+          renderPicker(); renderHead(); loadChart();
+        }
+      } catch (e) {}
+    };
+    loadSpot();
+    setInterval(loadSpot, 15000);
     setInterval(async () => {
       const m = await HL.markets();
       if (!m.live) return;
-      state.rows = m.rows; renderMarkets(); renderHead();
+      state.rows = m.rows; renderMarkets(); if (!spot()) renderHead();
     }, 15000);
   }
   boot();

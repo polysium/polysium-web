@@ -62,12 +62,15 @@ label.f input{width:100%}
 .sum{display:grid;gap:6px;font-size:13px}
 .sum div{display:flex;justify-content:space-between;gap:12px}
 .sum span:first-child{color:var(--muted)}
+.f-h{display:flex;justify-content:space-between;align-items:center}.link{font:inherit;font-size:12px;font-weight:600;color:var(--accent);background:none;border:0;padding:0;cursor:pointer}
 .chk{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;user-select:none}
 .chk input{width:16px;height:16px;accent-color:var(--accent)}
 .tpsl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tpsl small{display:block;min-height:1.2em;margin-top:4px;font-size:11px;color:var(--muted)}
 .tpsl small.up{color:var(--up)}.tpsl small.down{color:var(--down)}
 #acct-tabs button span{color:var(--muted);font-weight:500}
+#s-custom{width:100%;font-size:13px}
+#s-msg.err{color:var(--down)}#s-msg.ok{color:var(--up)}
 #t-msg.err{color:var(--down)}#t-msg.ok{color:var(--up)}
 .btn-x{font:inherit;font-size:12px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}.btn-x:hover{border-color:var(--ink)}
 .ticket .btn{width:100%;border-radius:10px}
@@ -248,7 +251,7 @@ dialog .btn{margin-top:8px}
         <div class="card">
           <div class="card-h">
             <div class="seg" role="group" aria-label="Account" id="acct-tabs">
-              <button type="button" data-acct="pos" aria-pressed="true">Positions <span id="pos-n"></span></button>
+              <button type="button" data-acct="pos" aria-pressed="true"><span id="acct-pos-l">Positions</span> <span id="pos-n"></span></button>
               <button type="button" data-acct="ord" aria-pressed="false">Open orders <span id="ord-n"></span></button>
             </div>
             <span class="note" id="pos-note" style="margin-left:auto"></span>
@@ -267,28 +270,29 @@ dialog .btn{margin-top:8px}
           </div></div>
         <div class="card-b">
           <div class="side" role="group" aria-label="Side">
-            <button type="button" class="long" aria-pressed="true" data-side="long">Long</button>
-            <button type="button" class="short" aria-pressed="false" data-side="short">Short</button>
+            <button type="button" class="long" aria-pressed="true" data-side="long" id="t-long">Long</button>
+            <button type="button" class="short" aria-pressed="false" data-side="short" id="t-short">Short</button>
           </div>
           <label class="f" id="t-limit-f" style="display:none">Limit price<input id="t-limit" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></label>
-          <label class="f">Margin (USDC)<input id="t-size" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></label>
-          <label class="f">Leverage
+          <label class="f"><span class="f-h"><span id="t-size-l">Margin (USDC)</span><button type="button" class="link" id="t-max">Max</button></span><input id="t-size" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></label>
+          <label class="f" id="t-lev-f">Leverage
             <span class="lev"><input id="t-lev" type="range" min="1" max="40" value="5"><span class="mono" id="t-lev-v" style="min-width:3ch">5x</span></span>
           </label>
-          <label class="chk"><input type="checkbox" id="t-tpsl"> Take profit / Stop loss</label>
+          <label class="chk" id="t-tpsl-l"><input type="checkbox" id="t-tpsl"> Take profit / Stop loss</label>
           <div class="tpsl" id="t-tpsl-f" style="display:none">
             <label class="f">Take profit<input id="t-tp" type="number" inputmode="decimal" min="0" step="any" placeholder="Price"><small class="mono" id="t-tp-r"></small></label>
             <label class="f">Stop loss<input id="t-sl" type="number" inputmode="decimal" min="0" step="any" placeholder="Price"><small class="mono" id="t-sl-r"></small></label>
           </div>
           <div class="sum mono">
-            <div><span>Position size</span><span id="t-pos">–</span></div>
-            <div><span>Size in coin</span><span id="t-coin">–</span></div>
+            <div><span id="t-pos-l">Position size</span><span id="t-pos">–</span></div>
+            <div><span id="t-coin-l">Size in coin</span><span id="t-coin">–</span></div>
             <div><span id="t-px-l">Mark price</span><span id="t-px">–</span></div>
             <div><span>Available</span><span id="t-avail">–</span></div>
             <div id="t-fee-row" hidden><span>Polysium fee</span><span id="t-fee">–</span></div>
           </div>
           <button class="btn btn-primary" type="button" id="t-go">Connect wallet</button>
           <p class="note" id="t-msg" role="status" aria-live="polite" hidden></p>
+          <button type="button" class="btn btn-ghost" id="t-move" style="display:none">Move USDC from perps</button>
           <p class="note">Orders go to Hyperliquid. Funds stay in your Hyperliquid account.</p>
         </div>
       </div>
@@ -298,23 +302,34 @@ dialog .btn{margin-top:8px}
   <!-- SWAP -->
   <section class="view" id="view-swap" aria-label="Swap">
     <div class="swap">
-      <h2 style="font-size:24px;margin-bottom:8px">Swap</h2>
+      <div class="f-h" style="margin-bottom:8px">
+        <h2 style="font-size:24px">Swap</h2>
+        <div class="seg" role="group" aria-label="Slippage" title="Max price movement you accept">
+          <button type="button" data-slip="50" aria-pressed="true">0.5%</button>
+          <button type="button" data-slip="100" aria-pressed="false">1%</button>
+          <button type="button" data-slip="300" aria-pressed="false">3%</button>
+        </div>
+      </div>
       <div class="sbox">
-        <span class="note">You pay</span>
-        <div class="row"><input id="s-in" type="number" inputmode="decimal" placeholder="0.00" aria-label="Amount to pay"><select id="s-from" aria-label="Token to pay"></select></div>
+        <div class="f-h"><span class="note">You pay</span><button type="button" class="link" id="s-bal-in" hidden></button></div>
+        <div class="row"><input id="s-in" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" aria-label="Amount to pay"><select id="s-from" aria-label="Token to pay"></select></div>
       </div>
       <button class="flip" type="button" id="s-flip" aria-label="Switch tokens">↓</button>
       <div class="sbox">
-        <span class="note">You get</span>
+        <div class="f-h"><span class="note">You get</span><span class="note" id="s-bal-out"></span></div>
         <div class="row"><input id="s-out" type="text" placeholder="0.00" readonly aria-label="Amount to receive"><select id="s-to" aria-label="Token to receive"></select></div>
       </div>
+      <input id="s-custom" type="text" spellcheck="false" autocomplete="off" placeholder="Paste a token address to add it" aria-label="Token address">
       <div class="sbox sum mono" style="font-size:13px">
         <div><span>Rate</span><span id="s-rate">–</span></div>
-        <div><span>Best pool</span><span id="s-pool">–</span></div>
-        <div><span>HyperCore order book</span><span style="color:var(--accent)">Soon</span></div>
+        <div><span>Route</span><span id="s-route">–</span></div>
+        <div><span>Minimum received</span><span id="s-min">–</span></div>
+        <div><span>Network fee</span><span id="s-gas">–</span></div>
+        <div id="s-fee-row" style="display:none"><span>Polysium fee</span><span id="s-fee">–</span></div>
       </div>
-      <button class="btn btn-primary" type="button" disabled style="border-radius:12px;min-height:52px">Swaps open soon</button>
-      <p class="note" style="text-align:center">Live quotes from Elysium pools.</p>
+      <button class="btn btn-primary" type="button" id="s-go" style="border-radius:12px;min-height:52px">Connect wallet</button>
+      <p class="note" id="s-msg" role="status" aria-live="polite" style="text-align:center"></p>
+      <p class="note" style="text-align:center">Best route across every Elysium DEX. Swaps go straight from your wallet.</p>
     </div>
   </section>
 
@@ -359,6 +374,7 @@ dialog .btn{margin-top:8px}
 <script src="assets/config.js"></script>
 <script src="assets/hl.js"></script>
 <script src="assets/trade.js"></script>
+<script src="assets/swap.js"></script>
 <script src="assets/app.js"></script>
 </body>
 </html>

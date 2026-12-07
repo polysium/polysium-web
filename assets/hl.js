@@ -74,6 +74,28 @@ window.HL = (() => {
     return out.map(r => ({ ...r, o: r.o * k, h: r.h * k, l: r.l * k, c: r.c * k }));
   }
 
+  // ---------- Hyperliquid spot ----------
+  async function spotMarkets() {
+    const [meta, ctxs] = await post({ type: "spotMetaAndAssetCtxs" });
+    const tok = new Map(meta.tokens.map(t => [t.index, t]));
+    const ctx = new Map(ctxs.map(c => [c.coin, c]));
+    const rows = [];
+    meta.universe.forEach(u => {
+      const b = tok.get(u.tokens[0]), q = tok.get(u.tokens[1]), c = ctx.get(u.name);
+      if (!b || !q || !c || u.tokens[1] !== 0) return;
+      const px = +(c.midPx || c.markPx || 0), prev = +c.prevDayPx;
+      if (!px || !+c.dayNtlVlm) return;
+      rows.push({
+        coin: u.name, name: b.name + "/" + q.name, base: b.name, spot: true,
+        px, chg: prev ? ((px - prev) / prev) * 100 : 0,
+        vol: +c.dayNtlVlm, mcap: +c.circulatingSupply * px,
+        asset: 10000 + u.index, szDec: b.szDecimals, maxLev: 1
+      });
+    });
+    return rows.sort((a, b) => b.vol - a.vol);
+  }
+  const spotBalances = user => post({ type: "spotClearinghouseState", user }).then(d => d.balances || []);
+
   async function candles(coin, interval = "1h", hours = 96) {
     const end = Date.now();
     const start = end - hours * 3600e3;
@@ -196,6 +218,7 @@ window.HL = (() => {
         name: a.name,
         symbol: base.symbol || a.name.split(" / ")[0],
         token: base.address || "",
+        dec: base.decimals == null ? null : +base.decimals,
         px: +a.base_token_price_usd,
         chg: +(a.price_change_percentage && a.price_change_percentage.h24),
         vol: +(a.volume_usd && a.volume_usd.h24),
@@ -248,5 +271,5 @@ window.HL = (() => {
     return v;
   }
 
-  return { pmEvents, elyPools, elyPool, elyCandles, age, post, markets, candles, account, esc, price, usd, pct, fundingHr, fundingApr, short, drawCandles };
+  return { spotMarkets, spotBalances, pmEvents, elyPools, elyPool, elyCandles, age, post, markets, candles, account, esc, price, usd, pct, fundingHr, fundingApr, short, drawCandles };
 })();

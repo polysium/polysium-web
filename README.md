@@ -5,9 +5,10 @@ Static site, no build step. Upload the whole folder to any static host
 
 ## Files
 - `index.html` landing page
-- `app.html` trading app with three modes: Spot (Elysium tokens, Swap, Vaults), Perps (Trade, Markets, Wallets), Predict (Polymarket)
+- `app.html` trading app with three modes: Spot (Elysium tokens, Hyperliquid spot, Swap, Vaults), Perps (Trade, Markets, Wallets), Predict (Polymarket)
 - `assets/config.js` brand name, links, token contract, Elysium and Hyperliquid settings
 - `assets/hl.js` data feeds (Hyperliquid, GeckoTerminal, Polymarket) + chart
+- `assets/swap.js` Elysium swap routing and execution
 - `assets/trade.js` Hyperliquid order signing (agent key, builder fee)
 - `assets/vendor/ethers.umd.min.js` ethers v6, loaded only when trading
 - `assets/app.js` app logic
@@ -37,7 +38,6 @@ If the Hyperliquid API can't be reached, pages fall back to sample data and say 
 ## Next integrations
 1. Edit TP/SL on an open position
 2. Elysium network: chain ID 99901 and RPC confirmed; add `explorer` when picked
-3. Swap router contract on Elysium, then quotes in the Swap tab
 4. Indexer for Elysium tokens, token terminal and leaderboard
 5. Embedded wallet (Privy or Turnkey) for email/Apple sign-in
 6. Polymarket trading in-app (CLOB API on Polygon, USDC; must block restricted regions)
