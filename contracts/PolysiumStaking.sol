@@ -6,13 +6,14 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {Ownable, Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
-/// @title Polysium HYPE staking
-/// @notice Stake HYPE (the native gas token on Elysium) and earn one or more reward tokens.
-/// Each reward streams per second over its own period, so rewards can run alone or together.
-/// HYPE as a reward is written as address(0).
+/// @title Polysium staking pool
+/// @notice Stake one token (HYPE, the native gas token on Elysium, or any ERC-20) and earn one or
+/// more reward tokens. Each reward streams per second over its own period, so rewards can run
+/// alone or together. HYPE is written as address(0), both as the staked token and as a reward.
+/// Pools are created by PolysiumStakingFactory, one per staked token.
 /// @dev Accounting follows the Synthetix StakingRewards model, extended to several rewards.
 /// The owner can add rewards, fund them, stop them early and take back what was not
-/// handed out yet. The owner can never touch staked HYPE or rewards users already earned,
+/// handed out yet. The owner can never touch staked tokens or rewards users already earned,
 /// and withdrawals work even while new stakes are paused.
 contract PolysiumStaking is Ownable2Step, ReentrancyGuard {
     using SafeERC20 for IERC20;
@@ -31,6 +32,9 @@ contract PolysiumStaking is Ownable2Step, ReentrancyGuard {
         uint256 owed;         // earned by users and not yet claimed
         uint256 idle;         // streamed while nothing was staked: returned to the owner
     }
+
+    /// @notice The token this pool takes. address(0) is HYPE.
+    address public immutable stakingToken;
 
     uint256 public totalStaked;
     mapping(address => uint256) public balanceOf;
@@ -63,7 +67,11 @@ contract PolysiumStaking is Ownable2Step, ReentrancyGuard {
     error Unrecoverable();
     error NoDirectTransfers();
 
-    constructor(address owner_) Ownable(owner_) {}
+    /// @dev Rebasing tokens and tokens that charge a fee when sent out are not supported as the
+    /// staked token: the pool records what it received, and pays back exactly that.
+    constructor(address owner_, address stakingToken_) Ownable(owner_) {
+        stakingToken = stakingToken_;
+    }
 
     receive() external payable { revert NoDirectTransfers(); }
 
@@ -141,13 +149,25 @@ contract PolysiumStaking is Ownable2Step, ReentrancyGuard {
 
     // ---------------------------------------------------------------- users
 
-    function stake() external payable nonReentrant {
+    /// @notice Stake `amount`. For a HYPE pool send it as msg.value; for a token pool approve it first.
+    function stake(uint256 amount) external payable nonReentrant {
         if (stakingPaused) revert StakingIsPaused();
-        if (msg.value == 0) revert ZeroAmount();
+        if (amount == 0) revert ZeroAmount();
         _update(msg.sender);
-        totalStaked += msg.value;
-        balanceOf[msg.sender] += msg.value;
-        emit Staked(msg.sender, msg.value);
+        uint256 received;
+        if (stakingToken == HYPE) {
+            if (msg.value != amount) revert WrongValue();
+            received = amount;
+        } else {
+            if (msg.value != 0) revert WrongValue();
+            uint256 before = IERC20(stakingToken).balanceOf(address(this));
+            IERC20(stakingToken).safeTransferFrom(msg.sender, address(this), amount);
+            received = IERC20(stakingToken).balanceOf(address(this)) - before;
+            if (received == 0) revert ZeroAmount();
+        }
+        totalStaked += received;
+        balanceOf[msg.sender] += received;
+        emit Staked(msg.sender, received);
     }
 
     function withdraw(uint256 amount) public nonReentrant {
@@ -156,7 +176,7 @@ contract PolysiumStaking is Ownable2Step, ReentrancyGuard {
         balanceOf[msg.sender] -= amount; // reverts on more than staked
         totalStaked -= amount;
         emit Withdrawn(msg.sender, amount);
-        _send(HYPE, msg.sender, amount);
+        _send(stakingToken, msg.sender, amount);
     }
 
     function getReward() public nonReentrant {
@@ -259,9 +279,9 @@ contract PolysiumStaking is Ownable2Step, ReentrancyGuard {
         emit StakingPaused(paused);
     }
 
-    /// @notice Send back a token someone transferred here by mistake. Never staked HYPE or a reward token.
+    /// @notice Send back a token someone transferred here by mistake. Never the staked token or a reward token.
     function recoverERC20(address token, uint256 amount) external onlyOwner {
-        if (token == HYPE || rewardData[token].listed) revert Unrecoverable();
+        if (token == HYPE || token == stakingToken || rewardData[token].listed) revert Unrecoverable();
         IERC20(token).safeTransfer(owner(), amount);
     }
 

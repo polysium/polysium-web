@@ -7,7 +7,7 @@ const near=(a,b,tol=10n**12n)=>(a>b?a-b:b-a)<=tol;
   const g=ganache.provider({logging:{quiet:true},chain:{hardfork:'merge'},wallet:{totalAccounts:5,defaultBalance:1e6}});
   const p=new ethers.BrowserProvider(g); const [own,a,b,c,x]=await Promise.all([0,1,2,3,4].map(i=>p.getSigner(i)));
   const warp=async s=>{await p.send('evm_increaseTime',[s]);await p.send('evm_mine',[])};
-  const S=await (await new ethers.ContractFactory(B.PolysiumStaking.abi,B.PolysiumStaking.bytecode,own).deploy(await own.getAddress())).waitForDeployment();
+  const S=await (await new ethers.ContractFactory(B.PolysiumStaking.abi,B.PolysiumStaking.bytecode,own).deploy(await own.getAddress(),ethers.ZeroAddress)).waitForDeployment();
   const T=await (await new ethers.ContractFactory(B.MockToken.abi,B.MockToken.bytecode,own).deploy()).waitForDeployment();
   const H=ethers.ZeroAddress, tA=await T.getAddress(), sA=await S.getAddress();
   const A=await a.getAddress(), Bb=await b.getAddress();
@@ -19,8 +19,8 @@ const near=(a,b,tol=10n**12n)=>(a>b?a-b:b-a)<=tol;
   await rev(()=>own.sendTransaction({to:sA,value:E('1')}),'plain HYPE transfers rejected');
 
   // HYPE reward only: 1000 HYPE over 10 days; A stakes 100, B stakes 300
-  await (await S.connect(a).stake({value:E('100')})).wait();
-  await (await S.connect(b).stake({value:E('300')})).wait();
+  await (await S.connect(a).stake(E('100'),{value:E('100')})).wait();
+  await (await S.connect(b).stake(E('300'),{value:E('300')})).wait();
   await (await S.notifyRewardAmount(H,E('1000'),{value:E('1000')})).wait();
   let o=await S.overview(A); ok(o.tokens.length==1 && o.rates[0]==E('1000')/BigInt(10*D),'overview shows HYPE rate while running');
   await warp(10*D+5);
@@ -55,7 +55,7 @@ const near=(a,b,tol=10n**12n)=>(a>b?a-b:b-a)<=tol;
 
   // pause: no new stakes, withdrawals still work
   await (await S.setStakingPaused(true)).wait();
-  await rev(()=>S.connect(c).stake({value:E('1')}),'stake blocked while paused');
+  await rev(()=>S.connect(c).stake(E('1'),{value:E('1')}),'stake blocked while paused');
   await (await S.connect(b).withdraw(E('100'))).wait(); ok(true,'withdraw works while paused');
   await (await S.setStakingPaused(false)).wait();
 
@@ -84,12 +84,12 @@ const near=(a,b,tol=10n**12n)=>(a>b?a-b:b-a)<=tol;
   for(let i=0;i<120;i++){
     const u=users[R(4)], ua=await u.getAddress(), k=R(6);
     try{
-      if(k<2) await (await S.connect(u).stake({value:E(String(1+R(50))),gasLimit:2e6})).wait();
+      if(k<2){ const v=E(String(1+R(50))); await (await S.connect(u).stake(v,{value:v,gasLimit:2e6})).wait(); }
       else if(k==2){const bb=await S.balanceOf(ua); if(bb>0n) await (await S.connect(u).withdraw(bb/BigInt(1+R(3)),{gasLimit:2e6})).wait();}
       else if(k==3) await (await S.connect(u).getReward({gasLimit:2e6})).wait();
       else if(k==4 && R(4)==0){ await (await T.approve(sA,E('300'))).wait(); await (await S.notifyRewardAmount(tA,E('300'),{gasLimit:2e6})).wait(); }
       else await warp(R(3*D));
-    }catch(e){ let why=''; try{ if(k==3) await S.connect(u).getReward.staticCall(); else if(k<2) await S.connect(u).stake.staticCall({value:E('1')}); }catch(e2){ why=(e2.revert&&e2.revert.name)||e2.data||e2.shortMessage } ok(false,'fuzz step '+i+' k='+k+' '+why+' | '+(e.message||'').slice(0,300))}
+    }catch(e){ let why=''; try{ if(k==3) await S.connect(u).getReward.staticCall(); else if(k<2) await S.connect(u).stake.staticCall(E('1'),{value:E('1')}); }catch(e2){ why=(e2.revert&&e2.revert.name)||e2.data||e2.shortMessage } ok(false,'fuzz step '+i+' k='+k+' '+why+' | '+(e.message||'').slice(0,300))}
   }
   await solv('solvent after 120 random actions');
   for(const u of users) await (await S.connect(u).exit({gasLimit:2e6})).wait();
@@ -99,5 +99,35 @@ const near=(a,b,tol=10n**12n)=>(a>b?a-b:b-a)<=tol;
   console.log('dbg total',await S.totalStaked());
   const left=BigInt(await p.send('eth_getBalance',[sA,'latest'])), leftT=await T.balanceOf(sA);
   ok(left<10n**9n && leftT<10n**9n,`after everyone exits only dust remains: ${left} wei HYPE, ${leftT} POLY units`);
+
+  // ---------- factory and token pools ----------
+  const F=await (await new ethers.ContractFactory(B.PolysiumStakingFactory.abi,B.PolysiumStakingFactory.bytecode,own).deploy(await own.getAddress())).waitForDeployment();
+  await rev(()=>F.connect(a).createPool(H),'only the owner creates pools');
+  await (await F.createPool(H)).wait();
+  await (await F.createPool(tA)).wait();
+  await rev(()=>F.createPool(tA),'one pool per token');
+  await rev(()=>F.createPool(A),'a wallet address is not a token');
+  const list=await F.pools(); ok(list.length==2,'factory lists 2 pools');
+  const P=new ethers.Contract(list[1],B.PolysiumStaking.abi,own);
+  ok((await P.stakingToken())==tA && (await P.owner())==await own.getAddress(),'POLY pool takes POLY and is owned by the owner');
+  // POLY pool paying HYPE and POLY (POLY is both staked and paid out)
+  const poolA=list[1];
+  await (await T.transfer(A,E('1000'))).wait(); await (await T.transfer(Bb,E('3000'))).wait();
+  await rev(()=>P.connect(a).stake(E('10'),{value:E('10')}),'token pool rejects HYPE');
+  await (await T.connect(a).approve(poolA,E('1000'))).wait(); await (await P.connect(a).stake(E('1000'))).wait();
+  await (await T.connect(b).approve(poolA,E('3000'))).wait(); await (await P.connect(b).stake(E('3000'))).wait();
+  await (await P.addRewardToken(H,10*D)).wait(); await (await P.notifyRewardAmount(H,E('40'),{value:E('40')})).wait();
+  await (await P.addRewardToken(tA,10*D)).wait(); await (await T.approve(poolA,E('400'))).wait(); await (await P.notifyRewardAmount(tA,E('400'))).wait();
+  ok(await P.totalStaked()==E('4000'),'token pool counts what it received');
+  await warp(10*D+5);
+  ok(near(await P.earned(A,H),E('10'),E('0.001'))&&near(await P.earned(A,tA),E('100'),E('0.001')),'token pool splits HYPE and POLY rewards 1:3');
+  const tb0=await T.balanceOf(A), hb0=BigInt(await p.send('eth_getBalance',[A,'latest']));
+  const rx=await (await P.connect(a).exit()).wait();
+  const gotT=(await T.balanceOf(A))-tb0, gotH=BigInt(await p.send('eth_getBalance',[A,'latest']))-hb0+rx.gasUsed*rx.gasPrice;
+  ok(near(gotT,E('1100'),E('0.001'))&&near(gotH,E('10'),E('0.001')),`exit pays back 1000 POLY + 100 POLY reward + 10 HYPE: ${ethers.formatEther(gotT)} POLY, ${ethers.formatEther(gotH)} HYPE`);
+  await rev(()=>P.recoverERC20(tA,1n),'owner cannot pull the staked token');
+  await (await P.connect(b).exit()).wait();
+  ok(await T.balanceOf(poolA)<10n**6n && BigInt(await p.send('eth_getBalance',[poolA,'latest']))<10n**6n,'token pool empty after everyone exits');
+
   console.log(fails?`\n${fails} FAILED`:'\nall passed');
 })().catch(e=>{console.error(e);process.exit(1)});

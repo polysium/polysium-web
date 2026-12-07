@@ -49,6 +49,11 @@
   status = 200
 
 [[redirects]]
+  from = "/stake/*"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
   from = "/vaults"
   to = "/app.html"
   status = 200

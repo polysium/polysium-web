@@ -34,10 +34,11 @@ window.APP_CONFIG = {
     builderFeeTenthsBp: 20 // 20 = 0.02% per trade
   },
 
-  // HYPE staking on Elysium (contracts/PolysiumStaking.sol). The Stake tab shows "Soon" until
-  // address is filled. Only the owner wallet sees the deploy button and the reward controls.
+  // Staking on Elysium (contracts/PolysiumStakingFactory.sol): one pool per token, rewards in HYPE
+  // and, once token.contract is set, the Polysium token. The Stake tab shows "Soon" until factory
+  // is filled. Only the owner wallet sees the deploy button and the pool and reward controls.
   staking: {
-    address: "",
+    factory: "",
     owner: "0x9a0f25965a960826c184943e88731b21438df737"
   },
 

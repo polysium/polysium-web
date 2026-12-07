@@ -40,6 +40,8 @@
     if (t) { state.pool = t[1].toLowerCase(); store.set("pool", state.pool); return "token"; }
     const vm = p.match(/^\/vaults\/(0x[0-9a-fA-F]{40})$/);
     if (vm) { state.vault = vm[1].toLowerCase(); return "vault"; }
+    const sk = p.match(/^\/stake\/(0x[0-9a-fA-F]{40})$/);
+    if (sk) { state.spool = sk[1].toLowerCase(); return "stake"; }
     const pe = p.match(/^\/predict\/([A-Za-z0-9._-]+)$/);
     if (pe && pe[1] !== "portfolio") { state.pslug = pe[1]; return "pevent"; }
     return Object.keys(PATH).find(k => PATH[k] === p) || "markets";
@@ -86,7 +88,7 @@
     }
     if (mode === "predict") PREDICT.show(v, state.pslug); else document.title = C.brand + " App";
     if (v === "vaults" || v === "vault") showVaults(v === "vault");
-    if (v === "stake") STAKE.show();
+    if (v === "stake") STAKE.show(location.pathname.startsWith("/stake/") ? state.spool : "");
     const cur = v === "token" ? "markets" : v === "vault" ? "vaults" : v === "pevent" ? "predict" : v;
     document.querySelectorAll("#subtabs a").forEach(a => {
       if (a.getAttribute("href") === PATH[cur]) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
@@ -1049,7 +1051,7 @@
   });
 
   // ---------- boot ----------
-  STAKE.init({ $, esc, connect, addr: () => state.addr });
+  STAKE.init({ $, esc, connect, addr: () => state.addr, nav: p => { if (location.pathname !== p) history.pushState(null, "", p); route(); } });
   PREDICT.init({ $, esc, usd, short, say, connect, addr: () => state.addr, nav: p => { if (location.pathname !== p) history.pushState(null, "", p); route(); window.scrollTo(0, 0); } });
   async function boot() {
     renderWatch();
