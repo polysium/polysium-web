@@ -53,7 +53,7 @@ main{min-width:0}
   <a class="btn btn-primary" href="/spot">Launch App</a>
 </header>
 <div class="layout">
-  <nav class="toc" aria-label="On this page"><a href="#overview">Overview</a><a href="#start">Getting started</a><a href="#spot">Spot</a><a href="#perps">Perps</a><a href="#predict">Predict</a><a href="#vaults">Vaults</a><a href="#stake">Stake</a><a href="#tracker">Wallet tracker</a><a href="#fees">Fees</a><a href="#security">Security</a><a href="#contracts">Contracts</a><a href="#token">Token</a><a href="#soon">Coming soon</a><a href="#faq">FAQ</a></nav>
+  <nav class="toc" aria-label="On this page"><a href="#overview">Overview</a><a href="#start">Getting started</a><a href="#spot">Spot</a><a href="#perps">Perps</a><a href="#predict">Predict</a><a href="#vaults">Vaults</a><a href="#stake">Stake</a><a href="#copy">Copy trading</a><a href="#tracker">Wallet tracker</a><a href="#fees">Fees</a><a href="#security">Security</a><a href="#contracts">Contracts</a><a href="#token">Token</a><a href="#soon">Coming soon</a><a href="#faq">FAQ</a></nav>
   <main>
 <section id="overview">
   <h1>Polysium docs</h1>
@@ -170,6 +170,22 @@ main{min-width:0}
   <div class="warn">Staking uses smart contracts. Smart contracts can have bugs, and APR isn't a promise of future returns.</div>
 </section>
 
+<section id="copy">
+  <h2>Copy trading <span class="tag soon">Soon</span></h2>
+  <p>Under <b>Spot → Copy</b> you can follow any wallet on Elysium. When it buys or sells a token on Montra or another Uniswap v4 launchpad, your copy account makes the same trade a moment later.</p>
+  <ul>
+    <li><b>Your own copy account.</b> It's a contract created for your wallet. Deposit the HYPE you want to trade with. Only you can withdraw, at any time, including tokens it bought.</li>
+    <li><b>Your limits.</b> Set the most HYPE per trade and per day, and turn copying on or off. The contract enforces these, not the bot.</li>
+    <li><b>Buys</b> use the HYPE amount you set for each wallet you follow.</li>
+    <li><b>Sells</b> follow in proportion. If the wallet sells half, you sell half of yours. You can turn copied sells off for any wallet.</li>
+    <li><b>Take profit and stop loss</b> sell a whole position when it's up or down by the percentage you set.</li>
+    <li><b>Sell now</b> sells a position at any time.</li>
+    <li><b>Slippage</b> is how much worse than the followed wallet's price you accept. A copy lands after the original trade, so the price is usually a little worse.</li>
+  </ul>
+  <p>The bot can only buy and sell against HYPE, in pools created by approved launchpads, inside your limits. Everything it buys and every sale goes back to your copy account. Copy settings are saved after you sign a message in your wallet. It's free and sends no transaction.</p>
+  <div class="warn">Memecoins can lose most of their value in minutes. Tokens that charge a tax on transfers may be impossible to sell. Only deposit what you're ready to lose.</div>
+</section>
+
 <section id="tracker">
   <h2>Wallet tracker</h2>
   <p>Paste any address under <b>Perps → Wallets</b> to see its Hyperliquid account value, open positions and latest fills. Addresses you track are saved in your browser so you can check them again later.</p>
@@ -185,6 +201,7 @@ main{min-width:0}
       <tr><td>Elysium swap</td><td>0.02% of the amount received</td><td>Pool fees and Elysium gas</td></tr>
       <tr><td>Predict</td><td>Free</td><td>Polymarket fees, where a market has them</td></tr>
       <tr><td>Stake</td><td>Free</td><td>Elysium gas</td></tr>
+      <tr><td>Copy trading</td><td>0.8% of each copied trade</td><td>Pool fees, and a creator fee on some tokens</td></tr>
       <tr><td>Wallet tracker, charts</td><td>Free</td><td>–</td></tr>
     </tbody>
   </table>
@@ -238,7 +255,6 @@ main{min-width:0}
 <section id="soon">
   <h2>Coming soon</h2>
   <ul>
-    <li><b>Copy-trade.</b> Follow a wallet with your own limits per trade and per day.</li>
     <li><b>Polysium vaults on Elysium.</b> Our own strategies, built once HyperCore connects to Elysium.</li>
     <li><b>Mobile apps</b> for iOS and Android.</li>
     <li><b>HyperCore on Elysium.</b> Perps from Elysium as soon as the connection opens.</li>

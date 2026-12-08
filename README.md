@@ -18,6 +18,7 @@ Polysium has no custody. Funds stay in your wallet or your Hyperliquid account, 
 | Vaults | Every open Hyperliquid vault with $10K+ TVL | Free |
 | Predict | Polymarket markets, order book and portfolio | Free |
 | Stake | Staking pools on Elysium, rewards in HYPE and later the Polysium token | Free |
+| Copy (soon) | Follow Elysium wallets: copy their Montra and v4 launchpad trades from your own copy account | 0.8% |
 | Deposits | Fund Hyperliquid or Polymarket from the connected wallet | Free |
 
 ## Contracts
@@ -88,7 +89,7 @@ The bot's end-to-end test uses the same fork: `cd bot && npm run test:fork`.
 - `index.html`: landing page.
 - `docs.html`: user docs, served at /docs.
 - `app.html`: the app, served at:
-  - /spot, /spot/hyperliquid, /swap, /stake, /stake/<pool> and /token/<pool>
+  - /spot, /spot/hyperliquid, /swap, /copy, /stake, /stake/<pool> and /token/<pool>
   - /perps, /perps/markets, /vaults and /wallets
   - /predict, /predict/<event> and /predict/portfolio
 
@@ -103,6 +104,8 @@ The bot's end-to-end test uses the same fork: `cd bot && npm run test:fork`.
 - `fund.js`: one-click deposits to Hyperliquid and Polymarket.
 - `stake.js`: the Stake page and owner tools.
 - `stake-code.js`: factory bytecode, loaded only to deploy.
+- `copy.js`: the Copy page: copy account, limits, followed wallets, positions and activity.
+- `copy-code.js`: copy factory bytecode, loaded only to deploy.
 
 ### Functions (`netlify/functions/`)
 - `pools.mjs`: Elysium and HyperEVM pool lists at /api/pools, cached at the edge.
@@ -133,6 +136,5 @@ The bot's end-to-end test uses the same fork: `cd bot && npm run test:fork`.
 
 - Polysium token launch on Montra, with Polysium token staking rewards
 - Gas-free Polymarket account creation and withdrawals
-- Copy-trade
 - Polysium vaults and perps on Elysium once HyperCore connects
 - Mobile apps

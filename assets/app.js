@@ -23,16 +23,16 @@
   $("dlg-x").addEventListener("click", () => dlg.close ? dlg.close() : dlg.removeAttribute("open"));
 
   // ---------- routing ----------
-  const VIEWS = ["markets", "token", "spot-hl", "swap", "stake", "vaults", "perps", "perp-markets", "wallets", "predict", "pevent", "pport"];
-  const MODE = { vault: "perps", markets: "spot", token: "spot", "spot-hl": "spot", swap: "spot", stake: "spot", vaults: "perps", perps: "perps", "perp-markets": "perps", wallets: "perps", predict: "predict", pevent: "predict", pport: "predict" };
+  const VIEWS = ["markets", "token", "spot-hl", "swap", "copy", "stake", "vaults", "perps", "perp-markets", "wallets", "predict", "pevent", "pport"];
+  const MODE = { vault: "perps", markets: "spot", token: "spot", "spot-hl": "spot", swap: "spot", copy: "spot", stake: "spot", vaults: "perps", perps: "perps", "perp-markets": "perps", wallets: "perps", predict: "predict", pevent: "predict", pport: "predict" };
   const TABS = {
-    spot: [["markets", "Elysium"], ["spot-hl", "Hyperliquid"], ["swap", "Swap"], ["stake", "Stake", STAKE.live ? "" : "Soon"]],
+    spot: [["markets", "Elysium"], ["spot-hl", "Hyperliquid"], ["swap", "Swap"], ["copy", "Copy", COPY.live ? "" : "Soon"], ["stake", "Stake", STAKE.live ? "" : "Soon"]],
     perps: [["perps", "Trade"], ["perp-markets", "Markets"], ["vaults", "Vaults"], ["wallets", "Wallets"]],
     predict: [["predict", "Markets"], ["pport", "Portfolio"]]
   };
   const HOME = { spot: "markets", perps: "perps", predict: "predict" };
-  // Clean URLs: /spot, /spot/hyperliquid, /swap, /stake, /vaults, /perps, /perps/markets, /wallets, /predict, /token/<pool>
-  const PATH = { markets: "/spot", "spot-hl": "/spot/hyperliquid", swap: "/swap", stake: "/stake", vaults: "/vaults", perps: "/perps", "perp-markets": "/perps/markets", wallets: "/wallets", predict: "/predict", pport: "/predict/portfolio" };
+  // Clean URLs: /spot, /spot/hyperliquid, /swap, /copy, /stake, /vaults, /perps, /perps/markets, /wallets, /predict, /token/<pool>
+  const PATH = { markets: "/spot", "spot-hl": "/spot/hyperliquid", swap: "/swap", copy: "/copy", stake: "/stake", vaults: "/vaults", perps: "/perps", "perp-markets": "/perps/markets", wallets: "/wallets", predict: "/predict", pport: "/predict/portfolio" };
   const pathOf = v => v === "token" ? "/token/" + (state.pool || "") : v === "vault" ? "/vaults/" + (state.vault || "") : v === "pevent" ? "/predict/" + (state.pslug || "") : PATH[v] || "/spot";
   function viewOf(path) {
     const p = path.replace(/\/+$/, "") || "/";
@@ -75,7 +75,7 @@
     const mode = MODE[v];
     if (v !== "token" && v !== "vault" && v !== "pevent") store.set("last-" + mode, v);
     document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
-    const bn = v === "swap" ? "swap" : v === "stake" ? "stake" : mode;
+    const bn = v === "swap" ? "swap" : v === "stake" ? "stake" : v === "copy" ? "copy" : mode;
     document.querySelectorAll("[data-bn]").forEach(a => { if (a.dataset.bn === bn) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $("subtabs").innerHTML = TABS[mode].map(([h, n, t]) => `<a href="${PATH[h]}">${n}${t ? ` <span class="tag soon">${t}</span>` : ""}</a>`).join("");
     $("subtabs").style.display = TABS[mode].length < 2 ? "none" : "";
@@ -90,6 +90,7 @@
     }
     if (mode === "predict") PREDICT.show(v, state.pslug); else document.title = C.brand + " App";
     if (v === "vaults" || v === "vault") showVaults(v === "vault");
+    if (v === "copy") COPY.show();
     if (v === "stake") STAKE.show(location.pathname.startsWith("/stake/") ? state.spool : "");
     const cur = v === "token" ? "markets" : v === "vault" ? "vaults" : v === "pevent" ? "predict" : v;
     document.querySelectorAll("#subtabs a").forEach(a => {
@@ -597,6 +598,7 @@
     if (vt.det) { loadVault(); loadMine(); }
     PREDICT.wallet();
     STAKE.wallet();
+    COPY.wallet();
   }
   $("connect").addEventListener("click", () => {
     if (!state.addr) return connect();
@@ -1180,6 +1182,9 @@
   // ---------- boot ----------
   FUND.init({ esc, say, connect, addr: () => state.addr });
   STAKE.init({ $, esc, connect, addr: () => state.addr, nav: p => { if (location.pathname !== p) history.pushState(null, "", p); route(); } });
+  COPY.init({ $, esc, connect, addr: () => state.addr });
+  // Once copy trading opens it takes Stake's place in the phone tab bar; Stake stays under Tokens.
+  if (COPY.live) { const a = document.querySelector('[data-bn="stake"]'); if (a) { a.href = "/copy"; a.dataset.bn = "copy"; a.querySelector("span").textContent = "Copy"; a.querySelector("svg").innerHTML = '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="16" r="3"/><path d="M11 8h5a2 2 0 0 1 2 2v3M13 16H8a2 2 0 0 1-2-2v-3"/>'; const sw = document.querySelector('.bnav [data-bn="swap"]'); if (sw) sw.after(a); } }
   PREDICT.init({ $, esc, usd, short, say, connect, addr: () => state.addr, nav: p => { if (location.pathname !== p) history.pushState(null, "", p); route(); window.scrollTo(0, 0); } });
   async function boot() {
     renderWatch();

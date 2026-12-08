@@ -44,6 +44,11 @@
   status = 200
 
 [[redirects]]
+  from = "/copy"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
   from = "/stake"
   to = "/app.html"
   status = 200
