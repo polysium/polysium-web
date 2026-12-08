@@ -63,13 +63,17 @@ function make(key) {
   }
 
   // ---------- routes ----------
+  // KyberSwap's router, the same address on Elysium and HyperEVM. Approvals and swaps only ever go here,
+  // whatever the API answers.
+  const ROUTER = "0x6131b5fae19ea4f9d964eac0408e4408b66337b5";
+  const pinned = d => { if ((d.routerAddress || "").toLowerCase() !== ROUTER) throw new Error("Unexpected router address. Swap stopped for your safety."); return d; };
   async function quote(tokenIn, tokenOut, amountWei) {
     const q = new URLSearchParams({ tokenIn, tokenOut, amountIn: amountWei.toString() });
     if (FEE_TO && FEE_BPS) { q.set("feeAmount", String(FEE_BPS)); q.set("chargeFeeBy", "currency_out"); q.set("isInBps", "true"); q.set("feeReceiver", FEE_TO); }
     const r = await fetch(`${API}/routes?${q}`, { headers: HEAD });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.code !== 0 || !j.data) throw new Error(/route not found|no route/i.test(j.message || "") ? "No route for this pair right now." : j.message || "Couldn't get a quote.");
-    return j.data; // { routeSummary, routerAddress }
+    return pinned(j.data); // { routeSummary, routerAddress }
   }
   async function build(routeSummary, sender, slippageBps) {
     const r = await fetch(`${API}/route/build`, {
@@ -78,7 +82,7 @@ function make(key) {
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.code !== 0 || !j.data) throw new Error(j.message || "Couldn't prepare the swap.");
-    return j.data; // { data, routerAddress, transactionValue, amountOut, gas }
+    return pinned(j.data); // { data, routerAddress, transactionValue, amountOut, gas }
   }
 
   // ---------- wallet ----------

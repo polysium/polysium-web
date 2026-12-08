@@ -37,6 +37,8 @@ main a{color:var(--accent)}
 table{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0 16px}
 th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--muted);font-weight:500}
 .mono{font-family:"Geist Mono",ui-monospace,monospace;font-size:.9em}
+td .mono{font-size:.82em;overflow-wrap:anywhere}
+#contracts table{table-layout:fixed}#contracts td,#contracts th{white-space:normal}#contracts th:first-child{width:33%}#contracts th:nth-child(2){width:19%}
 details{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 16px;margin-bottom:10px}
 summary{cursor:pointer;padding:14px 0;font-weight:600;list-style-position:inside}
 details p{margin:0 0 14px}
@@ -51,7 +53,7 @@ main{min-width:0}
   <a class="btn btn-primary" href="/spot">Launch App</a>
 </header>
 <div class="layout">
-  <nav class="toc" aria-label="On this page"><a href="#overview">Overview</a><a href="#start">Getting started</a><a href="#spot">Spot</a><a href="#perps">Perps</a><a href="#predict">Predict</a><a href="#vaults">Vaults</a><a href="#stake">Stake</a><a href="#tracker">Wallet tracker</a><a href="#fees">Fees</a><a href="#security">Security</a><a href="#token">Token</a><a href="#soon">Coming soon</a><a href="#faq">FAQ</a></nav>
+  <nav class="toc" aria-label="On this page"><a href="#overview">Overview</a><a href="#start">Getting started</a><a href="#spot">Spot</a><a href="#perps">Perps</a><a href="#predict">Predict</a><a href="#vaults">Vaults</a><a href="#stake">Stake</a><a href="#tracker">Wallet tracker</a><a href="#fees">Fees</a><a href="#security">Security</a><a href="#contracts">Contracts</a><a href="#token">Token</a><a href="#soon">Coming soon</a><a href="#faq">FAQ</a></nav>
   <main>
 <section id="overview">
   <h1>Polysium docs</h1>
@@ -82,14 +84,16 @@ main{min-width:0}
   <h3 id="elysium">Elysium tokens</h3>
   <p>The <b>Elysium</b> tab lists live pairs from every DEX on Elysium, including Montra, Uniswap, Aerodrome and Ramses.</p>
   <ul>
-    <li><b>Top volume</b> shows the most traded pairs of the last 24 hours. <b>New pairs</b> shows pools as they are created.</li>
+    <li><b>Top volume</b> shows the most traded pairs of the last 24 hours. <b>Gainers</b> and <b>Losers</b> show the biggest 24h moves, leaving out pools with under $5K of liquidity. <b>New pairs</b> shows pools as they are created.</li>
+    <li>Click a column, such as liquidity or market cap, to sort by it. Click again to flip the order. Prices update every minute.</li>
+    <li>Paste a contract address into search to find a token's pools.</li>
     <li>Tick <b>Montra only</b> to see tokens launched on Montra.</li>
     <li>Open any pair for its chart, liquidity, market cap, buys and sells, and token address.</li>
   </ul>
   <h3 id="swap">Swap</h3>
-  <p>Swap checks every Elysium DEX and picks the route that gives you the most tokens. Large orders can be split across several pools.</p>
+  <p>Swap runs on <b>Elysium</b> or <b>HyperEVM</b>. Pick the network at the top. Swap checks every DEX on that network, including Uniswap v4 and Montra pools, and picks the route that gives you the most tokens. Large orders can be split across several pools.</p>
   <ol>
-    <li>Choose what you pay and what you get. To trade a token that isn't listed, paste its contract address into the box under the tokens.</li>
+    <li>Tap a token to choose what you pay and what you get. Search by name, or paste a contract address to trade a token that isn't listed.</li>
     <li>Check the rate, the route and the <b>minimum received</b>.</li>
     <li>Press <b>Swap</b>. The first time you sell a token, your wallet asks you to approve it. Polysium only asks for the exact amount you are swapping, never unlimited.</li>
   </ol>
@@ -154,7 +158,7 @@ main{min-width:0}
 
 <section id="stake">
   <h2>Stake</h2>
-  <p>Under <b>Spot → Stake</b> you'll find Polysium's staking pools on Elysium, one for each token: HYPE and other Elysium tokens. Stake in any pool and earn the rewards it's running. Rewards are paid in HYPE, and Polysium token rewards join after launch. Staking opens soon.</p>
+  <p>Under <b>Spot → Stake</b> you'll find Polysium's staking pools on Elysium, one for each token: HYPE and other Elysium tokens. Stake in any pool and earn the rewards it's running. Rewards are paid in HYPE, and Polysium token rewards join after launch. The contracts are verified on Elyscan, so anyone can read the code (see <a href="#contracts">Contracts</a>).</p>
   <ul>
     <li>Rewards are paid out every second, split by how much each person has staked in that pool. Claim them whenever you like.</li>
     <li>Each reward runs for a set period. A pool's Rewards table shows which rewards are active, their APR and when they end. When a pool runs HYPE and Polysium rewards together, its APR is the two added up.</li>
@@ -199,6 +203,32 @@ main{min-width:0}
   </ul>
 </section>
 
+<section id="contracts">
+  <h2>Contracts</h2>
+  <p>These are the only contracts Polysium deploys. Their source code is verified on Elyscan.</p>
+  <table>
+    <thead><tr><th>Contract</th><th>Network</th><th>Address</th></tr></thead>
+    <tbody>
+      <tr><td>Staking pool factory</td><td>Elysium</td><td><a class="mono" href="https://elyscan.live/address/0xffbd87d8469d83f61878037ed636e2fbc9a1f91a" target="_blank" rel="noopener">0xffbd87d8469d83f61878037ed636e2fbc9a1f91a</a></td></tr>
+      <tr><td>HYPE staking pool</td><td>Elysium</td><td><a class="mono" href="https://elyscan.live/address/0x32c040d5Cf6A9f238d13047e6098da0dfd76F792" target="_blank" rel="noopener">0x32c040d5Cf6A9f238d13047e6098da0dfd76F792</a></td></tr>
+      <tr><td>Polysium token</td><td>Elysium</td><td>Published here before launch</td></tr>
+    </tbody>
+  </table>
+  <p>The staking contracts are owned by Polysium's wallet <a class="mono" href="https://elyscan.live/address/0x9a0f25965a960826c184943e88731b21438df737" target="_blank" rel="noopener">0x9a0f…df737</a>. It also receives the 0.02% fees. The owner can add and fund rewards and pause new stakes. It can't move staked tokens or rewards you've already earned, and the contracts can't be upgraded.</p>
+  <h3>Contracts your wallet talks to</h3>
+  <p>Polysium sends your transactions straight to these contracts. Before you sign, check that your wallet shows one of these addresses.</p>
+  <table>
+    <thead><tr><th>Used for</th><th>Network</th><th>Address</th></tr></thead>
+    <tbody>
+      <tr><td>Swap (KyberSwap router)</td><td>Elysium, HyperEVM</td><td><a class="mono" href="https://elyscan.live/address/0x6131B5fae19EA4f9D964eAc0408E4408b66337b5" target="_blank" rel="noopener">0x6131B5fae19EA4f9D964eAc0408E4408b66337b5</a></td></tr>
+      <tr><td>USDC deposit to Hyperliquid (Circle)</td><td>HyperEVM</td><td><a class="mono" href="https://hyperevmscan.io/address/0x6B9E773128f453f5c2C60935Ee2DE2CBc5390A24" target="_blank" rel="noopener">0x6B9E773128f453f5c2C60935Ee2DE2CBc5390A24</a></td></tr>
+      <tr><td>USDC deposit to Hyperliquid (Bridge2)</td><td>Arbitrum</td><td><a class="mono" href="https://arbiscan.io/address/0x2Df1c51E09aECF9cacB7bc98cB1742757f163dF7" target="_blank" rel="noopener">0x2Df1c51E09aECF9cacB7bc98cB1742757f163dF7</a></td></tr>
+      <tr><td>HYPE deposit to Hyperliquid</td><td>HyperEVM</td><td><a class="mono" href="https://hyperevmscan.io/address/0x2222222222222222222222222222222222222222" target="_blank" rel="noopener">0x2222222222222222222222222222222222222222</a></td></tr>
+    </tbody>
+  </table>
+  <p>Predict deposits go to your own Polymarket deposit address, shown in the deposit window. Polymarket's contracts are listed in <a href="https://docs.polymarket.com" target="_blank" rel="noopener">Polymarket's docs</a>.</p>
+</section>
+
 <section id="token">
   <h2>Token</h2>
   <p>The Polysium token launches on Montra. Its details and the official contract address will be published on this page before launch.</p>
@@ -209,7 +239,6 @@ main{min-width:0}
   <h2>Coming soon</h2>
   <ul>
     <li><b>Copy-trade.</b> Follow a wallet with your own limits per trade and per day.</li>
-    <li><b>Staking on Elysium.</b> Pools for HYPE and Elysium tokens, with HYPE rewards first and Polysium token rewards after launch.</li>
     <li><b>Polysium vaults on Elysium.</b> Our own strategies, built once HyperCore connects to Elysium.</li>
     <li><b>Mobile apps</b> for iOS and Android.</li>
     <li><b>HyperCore on Elysium.</b> Perps from Elysium as soon as the connection opens.</li>

@@ -1,53 +1,121 @@
-# Polysium website
+# Polysium
 
-Static site, no build step. Upload the whole folder to any static host
-(Vercel, Netlify, Cloudflare Pages) and point the domain at it.
+A trading terminal for Elysium and Hyperliquid. Trade Elysium tokens, Hyperliquid spot and perps, prediction markets and vaults, and stake on Elysium, all from one screen with your own wallet.
+
+- App: https://polysium.com/spot
+- Docs: https://polysium.com/docs
+
+Polysium has no custody. Funds stay in your wallet or your Hyperliquid account, and Polysium never asks for a seed phrase or private key.
+
+## Products
+
+| Product | What it does | Polysium fee |
+|---|---|---|
+| Elysium tokens | Live pairs from every Elysium DEX: top volume, gainers, losers, new pairs | Free |
+| Swap | Best route across every DEX on Elysium or HyperEVM, via KyberSwap | 0.02% |
+| Hyperliquid spot | Spot order book, market and limit orders | 0.02% |
+| Perps | Hyperliquid perps with TP/SL, positions and one-click close | 0.02% |
+| Vaults | Every open Hyperliquid vault with $10K+ TVL | Free |
+| Predict | Polymarket markets, order book and portfolio | Free |
+| Stake | Staking pools on Elysium, rewards in HYPE and later the Polysium token | Free |
+| Deposits | Fund Hyperliquid or Polymarket from the connected wallet | Free |
+
+## Contracts
+
+### Deployed by Polysium (Elysium, chain ID 99901)
+
+| Contract | Address | Source |
+|---|---|---|
+| Staking pool factory | [`0xffbd87d8469d83f61878037ed636e2fbc9a1f91a`](https://elyscan.live/address/0xffbd87d8469d83f61878037ed636e2fbc9a1f91a) | [`contracts/PolysiumStakingFactory.sol`](contracts/PolysiumStakingFactory.sol), verified |
+| HYPE staking pool | [`0x32c040d5Cf6A9f238d13047e6098da0dfd76F792`](https://elyscan.live/address/0x32c040d5Cf6A9f238d13047e6098da0dfd76F792) | [`contracts/PolysiumStaking.sol`](contracts/PolysiumStaking.sol), verified |
+| Polysium token | Published in the docs before launch | |
+
+Owner and fee wallet: [`0x9a0f25965a960826c184943e88731b21438df737`](https://elyscan.live/address/0x9a0f25965a960826c184943e88731b21438df737).
+
+The owner can add, fund and stop rewards and pause new stakes. It can't move staked tokens or rewards users have already earned. The contracts aren't upgradeable, and withdrawals keep working while new stakes are paused.
+
+Compiler settings: solc 0.8.26, optimizer on with 200 runs, EVM version `paris`, OpenZeppelin Contracts 5.6.1.
+
+### Third-party contracts the app sends transactions to
+
+| Used for | Network | Address |
+|---|---|---|
+| Swap router (KyberSwap). The app refuses any other router | Elysium, HyperEVM | `0x6131B5fae19EA4f9D964eAc0408E4408b66337b5` |
+| USDC deposit to Hyperliquid (Circle CoreDepositWallet) | HyperEVM | `0x6B9E773128f453f5c2C60935Ee2DE2CBc5390A24` |
+| USDC deposit to Hyperliquid (Bridge2) | Arbitrum | `0x2Df1c51E09aECF9cacB7bc98cB1742757f163dF7` |
+| HYPE deposit to Hyperliquid | HyperEVM | `0x2222222222222222222222222222222222222222` |
+
+USDC addresses used by the deposit dialog:
+
+| Network | Address |
+|---|---|
+| HyperEVM | `0xb88339CB7199b77E23DB6E890353E22632Ba630f` |
+| Arbitrum | `0xaf88d065e77c8cC2239327C5EDb3A432268e5831` |
+| Polygon | `0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359` |
+| Base | `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` |
+
+The Polymarket contracts are listed in [`assets/poly.js`](assets/poly.js).
+
+## Networks
+
+| Network | Chain ID | RPC | Explorer |
+|---|---|---|---|
+| Elysium | 99901 | https://rpc.elysium.kinetiq.xyz | https://elyscan.live |
+| HyperEVM | 999 | https://rpc.hyperliquid.xyz/evm | https://hyperevmscan.io |
+
+## Running it
+
+The site is static and has no build step. Netlify serves the repository root. The serverless functions are in `netlify/functions`, and the routes are in `netlify.toml`.
+
+Run the contract tests:
+
+```
+cd contracts && npm install && npm test
+```
 
 ## Files
-- `index.html` landing page
-- `docs.html` user docs (served at /docs)
-- `app.html` trading app, served at /spot, /spot/hyperliquid, /swap, /stake, /stake/<pool>, /vaults, /perps, /perps/markets, /wallets, /predict, /predict/<event>, /predict/portfolio and /token/<pool>; with three modes: Spot (Elysium tokens, Hyperliquid spot, Swap, Stake), Perps (Trade, Markets, Vaults, Wallets), Predict (Markets, Portfolio)
-- `assets/config.js` brand name, links, token contract, Elysium and Hyperliquid settings
-- `assets/hl.js` data feeds (Hyperliquid, GeckoTerminal, Polymarket) + chart
-- `assets/poly.js` Polymarket trading: account detection (Deposit Wallet, Safe, Proxy), CLOB sign-in, signed orders straight to the CLOB, positions, deposits via the Polymarket bridge
-- `assets/predict.js` Predict screens (market list, event page with chart, order book and ticket, portfolio)
-- `netlify/functions/pm-sign.mjs` builder signature for gas-free account setup through Polymarket's relayer (off until POLY_BUILDER_API_KEY / POLY_BUILDER_SECRET / POLY_BUILDER_PASSPHRASE are set in Netlify)
-- `assets/swap.js` Elysium swap routing and execution
-- `assets/fund.js` one-click deposits from the connected wallet: Hyperliquid (USDC from HyperEVM via CoreDepositWallet, USDC from Arbitrum via Bridge2, HYPE from HyperEVM) and Polymarket (USDC/HYPE to the account's bridge address)
-- `assets/stake.js` Stake page: pool list, per-pool stake/unstake/claim, owner tools; `assets/stake-code.js` holds the factory bytecode, loaded only to deploy
-- `contracts/PolysiumStakingFactory.sol` creates one staking pool per token (HYPE or any ERC-20) and lists them for the site
-- `contracts/PolysiumStaking.sol` one pool: stake its token, earn several rewards at once (Synthetix StakingRewards model). The owner adds, funds and stops rewards and can pause new stakes, but can never touch staked tokens or earned rewards. Tests: `cd contracts && npm install && npm test`
-- `assets/trade.js` Hyperliquid order signing (agent key, builder fee)
-- `assets/vendor/ethers.umd.min.js` ethers v6, loaded only when trading
-- `assets/app.js` app logic
-- `assets/style.css` shared styles
-- `assets/snapshot.js` real data snapshot, shown only if the live feeds are unreachable
 
-## Rename the project
-Change `brand` in `assets/config.js` and the name in the two `<title>` tags.
+### Pages
+- `index.html`: landing page.
+- `docs.html`: user docs, served at /docs.
+- `app.html`: the app, served at:
+  - /spot, /spot/hyperliquid, /swap, /stake, /stake/<pool> and /token/<pool>
+  - /perps, /perps/markets, /vaults and /wallets
+  - /predict, /predict/<event> and /predict/portfolio
 
-## What works now
-- Live Elysium pairs (Montra, Uniswap v2/v3/v4, Aerodrome, Ramses): top volume, new pairs, Montra-only filter
-- Token terminal per pair: price, candle chart, liquidity, market cap, 24h buys/sells, token address
-- Swap tab: live indicative quotes from Elysium pool prices (execution waits for our router)
-- Live Hyperliquid perps markets: price, 24h change, volume, open interest, funding
-- Candle chart (15m, 1h, 4h, 1D)
-- Connect wallet (Rabby, MetaMask, any injected EVM wallet)
-- Your Hyperliquid positions after connecting, with one-click Close
-- Perps trading: market and limit orders, take profit / stop loss, open orders with cancel. Enable trading approves a Polysium agent key (trade only, cannot withdraw), then market orders go straight to Hyperliquid with no wallet pop-up
-- Builder fee: set `hyperliquid.builderAddress` in `assets/config.js`; the fee is `builderFeeTenthsBp` (20 = 0.02%). With no address, orders carry no fee
-- Wallet tracker: positions, account value and last 25 fills for any address
-- Vaults: every open Hyperliquid vault with $10K+ TVL (list served by `netlify/functions/vaults.mjs` at /api/vaults, cached 10 min), detail page, deposit and withdraw
-- Predict: every live Polymarket market with search and categories; event pages with chance chart, outcomes, live order book and a market/limit ticket; portfolio with positions, open orders and deposit addresses. Builder code in `assets/config.js` → polymarket.builderCode attributes fees to Polysium.
+### Scripts (`assets/`)
+- `config.js`: brand, links, fee settings, staking factory, Polysium token contract.
+- `app.js`: app logic.
+- `hl.js`: data feeds (Hyperliquid, GeckoTerminal, Polymarket) and charts.
+- `swap.js`: swap routing and execution on Elysium and HyperEVM.
+- `trade.js`: Hyperliquid order signing, with the agent key and builder fee.
+- `poly.js`: Polymarket accounts, CLOB sign-in, signed orders and deposits.
+- `predict.js`: the Predict screens.
+- `fund.js`: one-click deposits to Hyperliquid and Polymarket.
+- `stake.js`: the Stake page and owner tools.
+- `stake-code.js`: factory bytecode, loaded only to deploy.
 
-Data sources: Hyperliquid public API, Polymarket Gamma API, GeckoTerminal public API for Elysium (free tier, ~30 requests/min per visitor IP; responses are cached 30-60s in the browser).
+### Functions (`netlify/functions/`)
+- `pools.mjs`: Elysium and HyperEVM pool lists at /api/pools, cached at the edge.
+- `vaults.mjs`: the Hyperliquid vault list at /api/vaults.
+- `pm-sign.mjs`: builder signature for gas-free Polymarket account setup.
+  - Turned on by setting `POLY_BUILDER_API_KEY`, `POLY_BUILDER_SECRET` and `POLY_BUILDER_PASSPHRASE` in Netlify.
 
-If the Hyperliquid API can't be reached, pages fall back to sample data and say so.
+### Contracts (`contracts/`)
+- `PolysiumStakingFactory.sol`: creates one pool per token.
+- `PolysiumStaking.sol`: one pool, with several rewards that run at once.
 
-## Next integrations
-1. Edit TP/SL on an open position
-2. Elysium network: chain ID 99901 and RPC confirmed; add `explorer` when picked
-4. Indexer for Elysium tokens, token terminal and leaderboard
-5. Embedded wallet (Privy or Turnkey) for email/Apple sign-in
-6. Gas-free Polymarket account creation and withdrawals (set the builder API keys in Netlify)
-7. HyperCore routing and vaults once Elysium opens the connection
+## Data sources
+
+- Hyperliquid public API
+- Polymarket Gamma, CLOB and bridge APIs
+- GeckoTerminal for Elysium and HyperEVM pools
+- KyberSwap aggregator for swaps
+
+## Roadmap
+
+- Polysium token launch on Montra, with Polysium token staking rewards
+- Gas-free Polymarket account creation and withdrawals
+- Copy-trade
+- Polysium vaults and perps on Elysium once HyperCore connects
+- Mobile apps
