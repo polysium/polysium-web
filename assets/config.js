@@ -44,7 +44,7 @@ window.APP_CONFIG = {
 
   // Predict mode (Polymarket). Orders carry no Polysium fee while builderCode is empty.
   polymarket: {
-    builderCode: "",    // bytes32 code from polymarket.com → Settings → Builders
+    builderCode: "0x28cf2e1c49043cad25a70695002ee19a3f29570cf171397ec26b59d9a0ebb365", // bytes32 code from polymarket.com → Settings → Builders
     builderTakerBps: 0  // shown to users; must match the taker rate set on the builder profile
   }
 };
