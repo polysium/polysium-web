@@ -21,6 +21,22 @@ body{font-size:15px}
 .tabs .tag{font-size:10px;padding:0 6px}
 #connect{margin-left:16px}
 @media(max-width:760px){.nav .wrap{flex-wrap:wrap}.tabs{order:3;flex-basis:100%}}
+/* Phones: logo mark, modes and wallet button share one row; sections get the second row. */
+@media(max-width:560px){
+  .nav .wrap{gap:8px 10px;padding:8px 14px}
+  .nav .logo span{display:none}
+  .nav .modes button{padding:6px 10px;min-height:32px;font-size:14px}
+  .docs-link{display:none}
+  #connect{margin-left:auto;padding:0 14px;min-height:36px;font-size:14px;white-space:nowrap}
+  .tabs a{padding:7px 10px}
+  .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}
+  .seg button{white-space:nowrap;padding:6px 10px;flex-shrink:0}
+  #mk-elysium th:nth-child(2),#el-body td:nth-child(2){display:none}
+}
+@media(max-width:360px){
+  .nav .modes button{padding:6px 7px;font-size:13px}
+  #connect{padding:0 10px;font-size:13px}
+}
 
 main{padding:20px max(3vw,12px) 48px;max-width:1440px;margin:0 auto}
 .view{display:none}.view.on{display:block}

@@ -7,7 +7,7 @@ window.APP_CONFIG = {
     x: "#",          // https://x.com/<handle>
     telegram: "#",   // https://t.me/<group>
     docs: "/docs",
-    github: "#",
+    github: "https://github.com/polysium/polysium-web",
     appStore: "",    // leave empty until the iOS app is live
     playStore: ""    // leave empty until the Android app is live
   },

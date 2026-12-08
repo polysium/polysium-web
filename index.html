@@ -33,6 +33,22 @@
   background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
   background-size:56px 56px;mask-image:radial-gradient(ellipse 70% 80% at 70% 10%,#000 10%,transparent 70%);opacity:.7}
 .hero .wrap{display:grid;gap:26px}
+[hidden]{display:none!important}
+.hero-main{display:grid;gap:26px;min-width:0}
+.board{display:none}
+@media(min-width:1100px){
+  .hero .hero-grid{grid-template-columns:minmax(0,1fr) 380px;gap:56px;align-items:center}
+  .board{display:grid;gap:10px;animation-delay:.6s}
+}
+.bd{display:grid;gap:4px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);text-decoration:none;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.04);transition:border-color .15s,transform .15s}
+.bd:hover{border-color:var(--ink);transform:translateX(-3px)}
+.bd:nth-child(2){margin-left:22px}.bd:nth-child(3){margin-left:10px}.bd:nth-child(4){margin-left:30px}
+.bd .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.bd .t{font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.bd .row b{font-size:18px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd .s{font-size:13px;color:var(--muted);white-space:nowrap}
+.bd .up{color:var(--up)}.bd .down{color:var(--down)}
 .hero h1{font-size:clamp(40px,6.4vw,80px);font-weight:650;letter-spacing:-.035em;line-height:1.0}
 .hero h1 .l2{color:var(--accent)}
 .hero .lead{font-size:clamp(17px,1.6vw,20px);color:var(--muted);max-width:600px}
@@ -167,18 +183,26 @@ footer a:hover{color:var(--ink)}
 
 <main id="top">
   <section class="hero">
-    <div class="wrap">
+    <div class="wrap hero-grid">
+      <div class="hero-main">
       <h1><span class="l">Every Elysium trade.</span><span class="l l2">One screen.</span></h1>
       <p class="lead l">Find new tokens the minute they list, swap at the best price across every Elysium DEX, trade Hyperliquid perps and trade Polymarket outcomes without opening another tab.</p>
       <div class="cta l">
         <a class="btn btn-primary" href="/spot">Launch App</a>
-        <a class="btn btn-ghost" href="#mobile">Get the mobile app</a>
+        <a class="btn btn-ghost" href="/docs" data-link="docs">How it works</a>
       </div>
       <div class="stats l" aria-live="polite">
         <div><b id="st-vol">–</b><span>24h volume, top Elysium pairs</span></div>
         <div><b id="st-dex">10</b><span>Elysium DEXs in one search</span></div>
         <div><b id="st-perps">–</b><span>Hyperliquid perp markets</span></div>
       </div>
+      </div>
+      <aside class="board l" aria-label="Live on Polysium">
+        <a class="bd" href="/spot"><span class="k">Spot · Elysium</span><span class="t">Top gainer today</span><span class="row"><b id="bd-g-name">–</b><span class="mono" id="bd-g-chg"></span></span><span class="s mono" id="bd-g-px"></span></a>
+        <a class="bd" href="/perps"><span class="k">Perps · Hyperliquid</span><span class="t">HYPE-USD</span><span class="row"><b class="mono" id="bd-p-px">–</b><span class="mono" id="bd-p-chg"></span></span><span class="s" id="bd-p-s"></span></a>
+        <a class="bd" href="/predict"><span class="k">Predict · Polymarket</span><span class="t" id="bd-m-q">–</span><span class="row"><b class="mono" id="bd-m-px"></b><span class="s" id="bd-m-l"></span></span></a>
+        <a class="bd" href="/stake"><span class="k">Stake · Elysium</span><span class="t">HYPE pool</span><span class="row"><b>Stake HYPE</b><span class="s">Unstake any time</span></span></a>
+      </aside>
     </div>
   </section>
 
@@ -218,7 +242,7 @@ footer a:hover{color:var(--ink)}
       <div class="bento">
         <article class="cell c-lg rv">
           <div class="top"><h3>Token terminal</h3><span class="tag live">Live</span></div>
-          <p>Every Elysium pair across Montra, Uniswap, Aerodrome and Ramses. Price, chart, liquidity and buy/sell flow from the minute it lists.</p>
+          <p>Every Elysium pair across Montra, Uniswap, Aerodrome and Ramses. Top volume, gainers, losers and new pairs, with price, chart, liquidity and buy/sell flow.</p>
           <div class="spark" id="spark"></div>
         </article>
         <article class="cell c-lg rv d1">
@@ -231,8 +255,8 @@ footer a:hover{color:var(--ink)}
           <p>Paste any address. See its positions, account value and every recent fill.</p>
         </article>
         <article class="cell c-sm rv d1">
-          <div class="top"><h3>Best-price swap</h3><span class="tag soon">Soon</span></div>
-          <p>We check every Elysium pool and split your order when that gets you more tokens.</p>
+          <div class="top"><h3>Best-price swap</h3><span class="tag live">Live</span></div>
+          <p>Every pool on Elysium and HyperEVM, Uniswap v4 and Montra included. Large orders get split when that gets you more tokens.</p>
         </article>
         <article class="cell c-sm rv d2">
           <div class="top"><h3>Copy-trade</h3><span class="tag soon">Soon</span></div>
@@ -254,9 +278,9 @@ footer a:hover{color:var(--ink)}
         <p>As fast as a Telegram bot, without handing anyone your keys.</p>
       </div>
       <div class="steps">
-        <div class="step rv"><span class="k">Sign in</span><h3>Email, Apple, Google or your own wallet</h3><p>New to crypto? We create a wallet for you, encrypted so not even our team can open it. Already on Rabby or MetaMask? Just connect.</p></div>
+        <div class="step rv"><span class="k">Connect</span><h3>Your own wallet</h3><p>Rabby, MetaMask or any EVM wallet. Polysium never holds your funds and never asks for your seed phrase.</p></div>
         <div class="step rv d1"><span class="k">Enable trading</span><h3>Approve a trading key once</h3><p>The key can buy and sell. It can't withdraw or send funds anywhere. Revoke it whenever you want.</p></div>
-        <div class="step rv d2"><span class="k">Trade</span><h3>One tap, no confirmations</h3><p>Swaps, perps and copy-trades go through instantly. Set daily limits if you want a safety net.</p></div>
+        <div class="step rv d2"><span class="k">Trade</span><h3>One tap, no pop-ups</h3><p>Perps and Hyperliquid spot orders go through instantly. Swaps, stakes and deposits are still signed in your wallet, every time.</p></div>
       </div>
     </div>
   </section>
@@ -312,8 +336,8 @@ footer a:hover{color:var(--ink)}
       </div>
       <div class="faq rv d1">
         <details><summary>Do you hold my funds?</summary><p>No. Your wallet signs every trade. The trading key you approve can only buy and sell, it can't move money out.</p></details>
-        <details><summary>Which chains does it work on?</summary><p>Elysium for spot and new tokens, Hyperliquid for perps.</p></details>
-        <details><summary>Do I need a crypto wallet?</summary><p>Not on mobile. Sign in with email or Apple and we create one for you. On desktop, connect Rabby, MetaMask or any EVM wallet.</p></details>
+        <details><summary>Which chains does it work on?</summary><p>Elysium for new tokens, swaps and staking. HyperEVM for swaps. Hyperliquid for perps, spot and vaults. Polymarket for prediction markets, funded from HyperEVM, Arbitrum, Polygon or Base.</p></details>
+        <details><summary>Do I need a crypto wallet?</summary><p>Yes, for now. Connect Rabby, MetaMask or any EVM wallet. The mobile app will let you sign in with email or Apple instead.</p></details>
         <details><summary>When does the token launch?</summary><p>On Montra. The date and contract address will be announced on our X account first.</p></details>
       </div>
     </div>
@@ -356,6 +380,7 @@ footer a:hover{color:var(--ink)}
   document.querySelectorAll("[data-link]").forEach(a => {
     const href = C.links[a.dataset.link];
     if (href && href !== "#") a.href = href;
+    else a.hidden = true;
   });
   if (C.token.contract) $("ca").textContent = "Contract: " + C.token.contract;
   $("store").innerHTML = [["App Store", C.links.appStore], ["Google Play", C.links.playStore]].map(([n, h]) => h
@@ -415,6 +440,14 @@ footer a:hover{color:var(--ink)}
       $("pv-route").innerHTML = `Best route<br>${esc(pair.dex)} pool<br>Checked ${top.length} pairs on ${dexes} DEXs`;
     }
 
+    // Live board: the biggest 24h gainer among pools with real liquidity.
+    const g = top.filter(p => p.liq >= 5000 && p.vol >= 1000 && isFinite(p.chg)).sort((a, b) => b.chg - a.chg)[0];
+    if (g) {
+      $("bd-g-name").textContent = g.name.replace(/ \d+(\.\d+)?%$/, "");
+      $("bd-g-chg").textContent = pct(g.chg); $("bd-g-chg").className = "mono " + (g.chg >= 0 ? "up" : "down");
+      $("bd-g-px").textContent = "$" + price(g.px) + " · " + g.dex;
+    }
+
     const vol = top.reduce((a, p) => a + p.vol, 0);
     if (first) count($("st-vol"), vol, usd); else $("st-vol").textContent = usd(vol);
     first = false;
@@ -446,6 +479,12 @@ footer a:hover{color:var(--ink)}
   async function loadPerps() {
     const { live, rows } = await HL.markets();
     if (live) count($("st-perps"), rows.length, n => Math.round(n).toString());
+    const h = rows.find(r => r.coin === "HYPE");
+    if (h && live) {
+      $("bd-p-px").textContent = price(h.px);
+      $("bd-p-chg").textContent = pct(h.chg); $("bd-p-chg").className = "mono " + (h.chg >= 0 ? "up" : "down");
+      $("bd-p-s").textContent = "Up to " + h.maxLev + "x · funds stay in your Hyperliquid account";
+    }
     else $("st-perps").textContent = "170+";
     $("mini-perps").innerHTML = rows.slice().sort((a, b) => b.vol - a.vol).slice(0, 3).map(r => live
       ? `<div><span>${esc(r.coin)}-USD</span><span>${price(r.px)} <span class="${r.chg >= 0 ? "up" : "down"}">${pct(r.chg)}</span></span></div>`
@@ -454,6 +493,12 @@ footer a:hover{color:var(--ink)}
   async function loadPm() {
     try {
       const ev = (await HL.pmEvents("crypto")).filter(e => new Date(e.end) - Date.now() > 864e5 && e.markets.some(m => m.prices[0] > 0.02 && m.prices[0] < 0.98)).slice(0, 3);
+      if (ev[0]) {
+        const e = ev[0], m = e.markets.filter(m => m.prices[0] < 0.98).sort((x, y) => (y.prices[0] || 0) - (x.prices[0] || 0))[0];
+        $("bd-m-q").textContent = e.title;
+        $("bd-m-px").textContent = Math.round((m.prices[0] || 0) * 100) + "% Yes";
+        $("bd-m-l").textContent = e.markets.length > 1 ? m.label : "";
+      }
       $("mini-pm").innerHTML = ev.map(e => {
         const m = e.markets.filter(m => m.prices[0] < 0.98).sort((x, y) => (y.prices[0] || 0) - (x.prices[0] || 0))[0];
         const yes = e.markets.length > 1 ? m.label + " · " : "";
