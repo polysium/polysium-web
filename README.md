@@ -80,6 +80,8 @@ npx hardhat node --port 8549   # forked from https://rpc.elysium.kinetiq.xyz wit
 npm run test:fork
 ```
 
+The bot's end-to-end test uses the same fork: `cd bot && npm run test:fork`.
+
 ## Files
 
 ### Pages
@@ -107,6 +109,10 @@ npm run test:fork
 - `vaults.mjs`: the Hyperliquid vault list at /api/vaults.
 - `pm-sign.mjs`: builder signature for gas-free Polymarket account setup.
   - Turned on by setting `POLY_BUILDER_API_KEY`, `POLY_BUILDER_SECRET` and `POLY_BUILDER_PASSPHRASE` in Netlify.
+
+### Copy bot (`bot/`)
+- A Node server that copies followed wallets' trades into copy accounts, sells at take-profit or stop-loss, and serves the copy-trade API. Setup and deploy steps are in [`bot/README.md`](bot/README.md).
+- Copy fee: 0.8% per trade, taken in HYPE by the contract.
 
 ### Contracts (`contracts/`)
 - `PolysiumStakingFactory.sol`: creates one pool per token.

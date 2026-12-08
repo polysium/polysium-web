@@ -42,6 +42,14 @@ window.APP_CONFIG = {
     owner: "0x9a0f25965a960826c184943e88731b21438df737"
   },
 
+  // Copy trading on Elysium. Shows "Soon" until both are set: the factory address and the bot's
+  // HTTPS URL (see bot/README.md).
+  copy: {
+    factory: "",
+    bot: "",
+    feeBps: 80
+  },
+
   // Predict mode (Polymarket). Orders carry no Polysium fee while builderCode is empty.
   polymarket: {
     builderCode: "0x28cf2e1c49043cad25a70695002ee19a3f29570cf171397ec26b59d9a0ebb365", // bytes32 code from polymarket.com → Settings → Builders

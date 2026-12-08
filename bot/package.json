@@ -1,0 +1,14 @@
+{
+  "name": "polysium-copy-bot",
+  "private": true,
+  "description": "Copies followed wallets' trades on Elysium into Polysium copy accounts",
+  "main": "src/index.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/index.js",
+    "test:fork": "node test/fork.test.js"
+  },
+  "dependencies": {
+    "ethers": "6.17.0"
+  }
+}
