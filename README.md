@@ -73,6 +73,13 @@ Run the contract tests:
 cd contracts && npm install && npm test
 ```
 
+The copy-trading tests run against a local fork of Elysium, so they swap in real Montra pools. Uniswap v4 needs the Cancun upgrade, so the fork runs on Hardhat:
+
+```
+npx hardhat node --port 8549   # forked from https://rpc.elysium.kinetiq.xyz with the cancun hardfork
+npm run test:fork
+```
+
 ## Files
 
 ### Pages
@@ -104,6 +111,10 @@ cd contracts && npm install && npm test
 ### Contracts (`contracts/`)
 - `PolysiumStakingFactory.sol`: creates one pool per token.
 - `PolysiumStaking.sol`: one pool, with several rewards that run at once.
+- `PolysiumCopyFactory.sol` and `PolysiumCopyAccount.sol`: copy-trading accounts. Not deployed yet.
+  - Each user gets their own account and sets limits per trade and per day.
+  - The bot can only buy and sell against HYPE in Montra and other approved Uniswap v4 launchpad pools, and everything comes back to the account.
+  - Only the user can withdraw, at any time.
 
 ## Data sources
 
