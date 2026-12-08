@@ -75,6 +75,8 @@
     const mode = MODE[v];
     if (v !== "token" && v !== "vault" && v !== "pevent") store.set("last-" + mode, v);
     document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+    const bn = v === "swap" ? "swap" : v === "stake" ? "stake" : mode;
+    document.querySelectorAll("[data-bn]").forEach(a => { if (a.dataset.bn === bn) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     $("subtabs").innerHTML = TABS[mode].map(([h, n, t]) => `<a href="${PATH[h]}">${n}${t ? ` <span class="tag soon">${t}</span>` : ""}</a>`).join("");
     $("subtabs").style.display = TABS[mode].length < 2 ? "none" : "";
     const shown = v === "perp-markets" ? "markets" : v === "spot-hl" ? "perps" : v === "vault" ? "vaults" : v;

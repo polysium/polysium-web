@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Polysium App</title>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/icon-180.png">
@@ -21,7 +21,19 @@ body{font-size:15px}
 .tabs .tag{font-size:10px;padding:0 6px}
 #connect{margin-left:16px}
 @media(max-width:760px){.nav .wrap{flex-wrap:wrap}.tabs{order:3;flex-basis:100%}}
-/* Phones: logo mark, modes and wallet button share one row; sections get the second row. */
+/* Phones and small tablets: main sections move to a bar at the bottom, in reach of the thumb. */
+.bnav{display:none}
+@media(max-width:760px){
+  .bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+  .bnav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;font-size:11px;font-weight:500;color:var(--muted);text-decoration:none;-webkit-tap-highlight-color:transparent}
+  .bnav svg{width:22px;height:22px}
+  .bnav a[aria-current=page]{color:var(--ink)}
+  .bnav a[aria-current=page] svg{color:var(--accent)}
+  .nav .modes{display:none}
+  #connect{margin-left:auto}
+  main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+/* Phones: logo mark and wallet button on one row, the section's tabs on the second. */
 @media(max-width:560px){
   .nav .wrap{gap:8px 10px;padding:8px 14px}
   .nav .logo span{display:none}
@@ -241,6 +253,13 @@ dialog .btn{margin-top:8px}
     <button class="btn btn-primary" id="connect" type="button">Connect wallet</button>
   </div>
 </header>
+<nav class="bnav" aria-label="Main">
+  <a href="/spot" data-bn="spot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg><span>Tokens</span></a>
+  <a href="/swap" data-bn="swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v14m0 0-3-3m3 3 3-3M17 20V6m0 0-3 3m3-3 3 3"/></svg><span>Swap</span></a>
+  <a href="/perps" data-bn="perps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v18M16 3v18"/><rect x="5.5" y="7" width="5" height="8" rx="1"/><rect x="13.5" y="9" width="5" height="7" rx="1"/></svg><span>Perps</span></a>
+  <a href="/predict" data-bn="predict"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4"/></svg><span>Predict</span></a>
+  <a href="/stake" data-bn="stake"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-9 5 9 5 9-5-9-5z"/><path d="m3 13 9 5 9-5"/></svg><span>Stake</span></a>
+</nav>
 
 <main>
   <p class="banner" id="sample-banner">Live prices are unavailable right now. Showing sample data.</p>
