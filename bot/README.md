@@ -50,6 +50,26 @@ node --env-file=.env src/index.js
 | `TPSL_MS` | | `15000` |
 | `GAS_LIMIT` | | `700000` |
 
+## Deploy on Railway
+
+1. New project, then deploy from GitHub repo `polysium/polysium-web`.
+2. Service settings:
+   - **Root Directory:** `/bot`
+   - **Config file path:** `/bot/railway.json`, which sets the start command, health check, a single replica and redeploys only when `bot/` changes.
+3. Add a **Volume** mounted at `/data`. Without it, users' follows and positions are lost on every redeploy.
+4. Variables:
+   - `DATA_DIR=/data`
+   - `FACTORY=0x...`
+   - `CORS_ORIGIN=https://polysium.com`
+   - `RAILWAY_DEPLOYMENT_OVERLAP_SECONDS=0` so two bots never run at once during a redeploy
+   - `OPERATOR_KEY`: the bot wallet's private key, pasted here only (seal the variable)
+5. Networking: generate a domain, or add `bot.polysium.com` with a CNAME.
+6. Send the bot address a little HYPE for gas.
+
+Keep exactly one replica. Two bots would copy every trade twice.
+
+For the bot wallet, a fresh account in Rabby or MetaMask works. It only ever holds gas money. Export its private key into the Railway variable and nowhere else.
+
 ## Deploy on a VPS
 
 1. Create the bot key on the server. It is written straight to `.env`, readable only by you, and only the address is printed:
