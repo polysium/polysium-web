@@ -5,7 +5,8 @@ function load(env = process.env) {
   const cfg = {
     rpc: env.RPC_URL || 'https://rpc.elysium.kinetiq.xyz',
     chainId: num(env.CHAIN_ID, 99901),
-    operatorKey: env.OPERATOR_KEY,
+    // MetaMask exports the key without 0x; accept both, and ignore stray spaces.
+    operatorKey: env.OPERATOR_KEY ? (k => (k.startsWith('0x') ? k : '0x' + k))(env.OPERATOR_KEY.trim()) : '',
     factory: env.FACTORY,
     poolManager: env.POOL_MANAGER || '0xE2e105d3F7209A9DA11f83cCf3E7398a753823F1',
     whype: env.WHYPE || '0xba876237b0f021a6c6d852d6c26e107997cc5e81',
