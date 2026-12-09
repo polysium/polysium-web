@@ -47,8 +47,15 @@ class Engine {
   async loop() {
     for (;;) {
       const t = Date.now();
-      try { await this.poll(); } catch (e) { this.log('poll', e.shortMessage || e.message); }
-      await new Promise(r => setTimeout(r, Math.max(20, this.cfg.pollMs - (Date.now() - t))));
+      let wait = this.cfg.pollMs;
+      try { await this.poll(); this.limited = 0; }
+      catch (e) {
+        // The public RPC limits requests: back off for longer each time it says so.
+        const limited = /rate limit|-32017|429/i.test(JSON.stringify(e.info || '') + (e.message || ''));
+        if (limited) { this.limited = Math.min((this.limited || 0) + 1, 6); wait = 500 * 2 ** this.limited; }
+        this.log('poll', limited ? 'RPC rate limit, waiting ' + wait + ' ms' : e.shortMessage || e.message);
+      }
+      await new Promise(r => setTimeout(r, Math.max(20, wait - (Date.now() - t))));
     }
   }
 

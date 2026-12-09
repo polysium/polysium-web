@@ -10,7 +10,7 @@ The bot key can only call `buy` and `sell` on copy accounts. The account contrac
 
 ## How a copy works
 
-1. The bot polls `getLogs` on the PoolManager about 4 times a second. Elysium makes a block every 0.1 s.
+1. The bot polls `getLogs` on the PoolManager about 2 to 3 times a second, and backs off when the RPC rate-limits it. Elysium makes a block every 0.1 s.
 2. For each swap it reads the transaction's sender. If that wallet is followed, the copy is sized for each follower:
    - **Buy:** the follower's fixed HYPE amount. `minOut` comes from the target's own price, less the fee and the follower's slippage.
    - **Sell:** the same share of the position that the target sold. If the target sold 98% or more, the follower's whole position is sold.
@@ -45,7 +45,7 @@ node --env-file=.env src/index.js
 | `PORT` | | `8080` |
 | `CORS_ORIGIN` | | `https://polysium.com` (comma separated) |
 | `DATA_DIR` | | `./data` (`users.json`, `pools.json`) |
-| `POLL_MS` | | `250` |
+| `POLL_MS` | | `400` |
 | `MAX_LAG_BLOCKS` | | `100` (older trades aren't copied) |
 | `TPSL_MS` | | `15000` |
 | `GAS_LIMIT` | | `700000` |

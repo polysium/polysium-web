@@ -14,7 +14,7 @@ function load(env = process.env) {
     port: num(env.PORT, 8080),
     cors: (env.CORS_ORIGIN || 'https://polysium.com').split(',').map(s => s.trim()).filter(Boolean),
     gasLimit: BigInt(env.GAS_LIMIT || 700000),
-    pollMs: num(env.POLL_MS, 250),
+    pollMs: num(env.POLL_MS, 400),
     // Trades older than this many blocks are not copied (Elysium makes about 10 blocks a second).
     maxLag: num(env.MAX_LAG_BLOCKS, 100),
     tpslMs: num(env.TPSL_MS, 15000),
