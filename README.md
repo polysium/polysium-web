@@ -18,7 +18,7 @@ Polysium has no custody. Funds stay in your wallet or your Hyperliquid account, 
 | Vaults | Every open Hyperliquid vault with $10K+ TVL | Free |
 | Predict | Polymarket markets, order book and portfolio | Free |
 | Stake | Staking pools on Elysium, rewards in HYPE and later the Polysium token | Free |
-| Copy (soon) | Follow Elysium wallets: copy their Montra and v4 launchpad trades from your own copy account | 0.8% |
+| Copy | Follow Elysium wallets: copy their Montra and v4 launchpad trades from your own copy account | 0.8% |
 | Deposits | Fund Hyperliquid or Polymarket from the connected wallet | Free |
 
 ## Contracts
@@ -29,9 +29,13 @@ Polysium has no custody. Funds stay in your wallet or your Hyperliquid account, 
 |---|---|---|
 | Staking pool factory | [`0xffbd87d8469d83f61878037ed636e2fbc9a1f91a`](https://elyscan.live/address/0xffbd87d8469d83f61878037ed636e2fbc9a1f91a) | [`contracts/PolysiumStakingFactory.sol`](contracts/PolysiumStakingFactory.sol), verified |
 | HYPE staking pool | [`0x32c040d5Cf6A9f238d13047e6098da0dfd76F792`](https://elyscan.live/address/0x32c040d5Cf6A9f238d13047e6098da0dfd76F792) | [`contracts/PolysiumStaking.sol`](contracts/PolysiumStaking.sol), verified |
+| Copy trading factory | [`0x6fe07983b08e94f41c489db11beecd3727c87285`](https://elyscan.live/address/0x6fe07983b08e94f41c489db11beecd3727c87285) | [`contracts/PolysiumCopyFactory.sol`](contracts/PolysiumCopyFactory.sol), verified |
+| Copy account implementation | [`0xd86B9fe2351aecD976A1351c25a25f2355f4062A`](https://elyscan.live/address/0xd86B9fe2351aecD976A1351c25a25f2355f4062A) | [`contracts/PolysiumCopyAccount.sol`](contracts/PolysiumCopyAccount.sol) |
 | Polysium token | Published in the docs before launch | |
 
 Owner and fee wallet: [`0x9a0f25965a960826c184943e88731b21438df737`](https://elyscan.live/address/0x9a0f25965a960826c184943e88731b21438df737).
+
+Copy bot wallet (the factory's operator): [`0xb0cf1871f63C72fcDBcc61d0327812E29480663E`](https://elyscan.live/address/0xb0cf1871f63C72fcDBcc61d0327812E29480663E). It can only buy and sell inside users' limits and never withdraw.
 
 The owner can add, fund and stop rewards and pause new stakes. It can't move staked tokens or rewards users have already earned. The contracts aren't upgradeable, and withdrawals keep working while new stakes are paused.
 
@@ -120,7 +124,7 @@ The bot's end-to-end test uses the same fork: `cd bot && npm run test:fork`.
 ### Contracts (`contracts/`)
 - `PolysiumStakingFactory.sol`: creates one pool per token.
 - `PolysiumStaking.sol`: one pool, with several rewards that run at once.
-- `PolysiumCopyFactory.sol` and `PolysiumCopyAccount.sol`: copy-trading accounts. Not deployed yet.
+- `PolysiumCopyFactory.sol` and `PolysiumCopyAccount.sol`: copy-trading accounts.
   - Each user gets their own account and sets limits per trade and per day.
   - The bot can only buy and sell against HYPE in Montra and other approved Uniswap v4 launchpad pools, and everything comes back to the account.
   - Only the user can withdraw, at any time.

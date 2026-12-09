@@ -45,8 +45,8 @@ window.APP_CONFIG = {
   // Copy trading on Elysium. Shows "Soon" until both are set: the factory address and the bot's
   // HTTPS URL (see bot/README.md).
   copy: {
-    factory: "",
-    bot: "",
+    factory: "0x6fe07983b08e94f41c489db11beecd3727c87285",
+    bot: "https://polysium-web-production.up.railway.app",
     feeBps: 80
   },
 

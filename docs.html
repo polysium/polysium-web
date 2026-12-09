@@ -171,7 +171,7 @@ main{min-width:0}
 </section>
 
 <section id="copy">
-  <h2>Copy trading <span class="tag soon">Soon</span></h2>
+  <h2>Copy trading</h2>
   <p>Under <b>Spot → Copy</b> you can follow any wallet on Elysium. When it buys or sells a token on Montra or another Uniswap v4 launchpad, your copy account makes the same trade a moment later.</p>
   <ul>
     <li><b>Your own copy account.</b> It's a contract created for your wallet. Deposit the HYPE you want to trade with. Only you can withdraw, at any time, including tokens it bought.</li>
@@ -228,10 +228,13 @@ main{min-width:0}
     <tbody>
       <tr><td>Staking pool factory</td><td>Elysium</td><td><a class="mono" href="https://elyscan.live/address/0xffbd87d8469d83f61878037ed636e2fbc9a1f91a" target="_blank" rel="noopener">0xffbd87d8469d83f61878037ed636e2fbc9a1f91a</a></td></tr>
       <tr><td>HYPE staking pool</td><td>Elysium</td><td><a class="mono" href="https://elyscan.live/address/0x32c040d5Cf6A9f238d13047e6098da0dfd76F792" target="_blank" rel="noopener">0x32c040d5Cf6A9f238d13047e6098da0dfd76F792</a></td></tr>
+      <tr><td>Copy trading factory</td><td>Elysium</td><td><a class="mono" href="https://elyscan.live/address/0x6fe07983b08e94f41c489db11beecd3727c87285" target="_blank" rel="noopener">0x6fe07983b08e94f41c489db11beecd3727c87285</a></td></tr>
+      <tr><td>Copy account (code every copy account runs)</td><td>Elysium</td><td><a class="mono" href="https://elyscan.live/address/0xd86B9fe2351aecD976A1351c25a25f2355f4062A" target="_blank" rel="noopener">0xd86B9fe2351aecD976A1351c25a25f2355f4062A</a></td></tr>
       <tr><td>Polysium token</td><td>Elysium</td><td>Published here before launch</td></tr>
     </tbody>
   </table>
-  <p>The staking contracts are owned by Polysium's wallet <a class="mono" href="https://elyscan.live/address/0x9a0f25965a960826c184943e88731b21438df737" target="_blank" rel="noopener">0x9a0f…df737</a>. It also receives the 0.02% fees. The owner can add and fund rewards and pause new stakes. It can't move staked tokens or rewards you've already earned, and the contracts can't be upgraded.</p>
+  <p>The staking contracts are owned by Polysium's wallet <a class="mono" href="https://elyscan.live/address/0x9a0f25965a960826c184943e88731b21438df737" target="_blank" rel="noopener">0x9a0f…df737</a>. It also receives the 0.02% fees and the 0.8% copy trading fee. The owner can add and fund rewards and pause new stakes. It can't move staked tokens or rewards you've already earned, and the contracts can't be upgraded.</p>
+  <p>The copy trading bot trades from <a class="mono" href="https://elyscan.live/address/0xb0cf1871f63C72fcDBcc61d0327812E29480663E" target="_blank" rel="noopener">0xb0cf…663E</a>. It can only call buy and sell on copy accounts, within each user's limits, and it can never withdraw. The fee can't go above 1%, and any increase waits 2 days, so you can withdraw first.</p>
   <h3>Contracts your wallet talks to</h3>
   <p>Polysium sends your transactions straight to these contracts. Before you sign, check that your wallet shows one of these addresses.</p>
   <table>
