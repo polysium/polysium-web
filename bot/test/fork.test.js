@@ -132,6 +132,13 @@ async function until(fn, ms = 20000) {
   ok(s.code === 200, 'sell request accepted');
   ok(await until(async () => (await solve.balanceOf(accAddr)) === 0n), 'sold');
 
+  console.log('token not paired with HYPE');
+  // HYPE -> KNTQ in a plain v4 pool with no launchpad hook: the account can't trade it, so it's shown as skipped.
+  const KNTQ = { currency0: ethers.ZeroAddress, currency1: '0xe45a355d9e9cAd2aD85F2d03E3eE3102A036acF0', fee: 3000, tickSpacing: 60, hooks: ethers.ZeroAddress };
+  await (await swT.swap(KNTQ, true, E('0.1'), { value: E('0.1'), ...G })).wait();
+  v = await until(async () => { const r = await api('GET'); return r.j.trades[0].kind === 'trade' && r.j; });
+  ok(v && v.trades[0].status === 'skipped' && /paired with HYPE/.test(v.trades[0].reason) && v.trades[0].tx, 'shown as skipped with the reason');
+
   console.log('follow off');
   await set({ follows: [{ wallet: T, buy: '1', on: false }] });
   await (await swT.swap(SOLVE, true, E('0.2'), { value: E('0.2'), ...G })).wait();

@@ -92,9 +92,11 @@ class Engine {
     if (!tx) return;
     const owners = this.targets.get(tx.from.toLowerCase());
     if (!owners) return;
+    let copyable = 0;
     for (const l of logs) {
       const p = await this.pools.get(l.topics[1]);
       if (!p) continue;
+      copyable++;
       const e = pm.parseLog(l).args;
       // Amounts are the trader's side: negative is what they paid in.
       const hype = p.hypeIs0 ? e.amount0 : e.amount1;
@@ -107,6 +109,15 @@ class Engine {
         const src = { target: tx.from, tx: hash };
         const job = buy ? this.copyBuy(owner, f, p, abs(hype), abs(tok), src) : f.sells !== false ? this.copySell(owner, f, p, abs(tok), abs(hype), src) : null;
         if (job) job.catch(err => this.log('copy', owner, err.message));
+      }
+    }
+    // A trade the account can't make (a token paired with something other than HYPE, or a pool
+    // outside the approved launchpads) is shown in the follower's activity, so they know why.
+    if (!copyable) {
+      this.log('SKIP', tx.from, hash, 'no HYPE pool on an approved launchpad');
+      for (const owner of owners) {
+        const f = this.users.data.users[owner].settings.follows.find(x => x.wallet.toLowerCase() === tx.from.toLowerCase());
+        if (f) this.record(owner, { kind: 'trade', status: 'skipped', reason: 'Token isn\'t paired with HYPE on an approved launchpad', target: tx.from, tx: hash });
       }
     }
   }

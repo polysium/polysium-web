@@ -193,7 +193,7 @@ window.COPY = (() => {
         <td class="r"><button type="button" class="btn-x" data-cp-sell="${p.token}"${K.busy ? " disabled" : ""}>Sell now</button> <button type="button" class="link" data-cp-out="${p.token}" data-dec="${p.decimals || 18}" data-sym="${h.esc(p.symbol || "TOKEN")}">Withdraw</button></td>
       </tr>`;
     }).join("") : `<tr><td colspan="6" class="note">No positions yet.</td></tr>`;
-    const KIND = { buy: "Copy buy", sell: "Copy sell", tp: "Take profit", sl: "Stop loss", manual: "Sold by you" };
+    const KIND = { trade: "Trade", buy: "Copy buy", sell: "Copy sell", tp: "Take profit", sl: "Stop loss", manual: "Sold by you" };
     const trades = K.bot && K.bot.trades || [];
     h.$("cp-trades").innerHTML = signed && trades.length ? trades.slice(0, 50).map(t => {
       const res = t.status === "ok" ? `<span class="up">Done</span>` : t.status === "sent" ? "Pending" : t.status === "skipped" ? `<span class="note">Skipped: ${h.esc(t.reason || "")}</span>` : `<span class="down">Failed${t.reason ? ": " + h.esc(t.reason) : ""}</span>`;
@@ -202,7 +202,7 @@ window.COPY = (() => {
         <td>${KIND[t.kind] || h.esc(t.kind)}${t.target ? ` <a class="note" href="${addrUrl(t.target)}" target="_blank" rel="noopener">${short(t.target)}</a>` : ""}</td>
         <td>${t.token ? `<a href="${addrUrl(t.token)}" target="_blank" rel="noopener">${h.esc(t.symbol || short(t.token))}</a>` : "–"}</td>
         <td class="r mono">${t.hype ? fmt(hype(t.hype)) : "–"}</td>
-        <td>${res}${t.hash ? " " + link(t.hash) : ""}</td>
+        <td>${res}${t.hash ? " " + link(t.hash) : t.tx ? " " + link(t.tx) : ""}</td>
       </tr>`;
     }).join("") : `<tr><td colspan="5" class="note">Copied trades show up here.</td></tr>`;
   }
